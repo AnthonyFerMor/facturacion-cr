@@ -8,6 +8,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup.mjs",
+    "llave:prueba": "node scripts/llave-de-prueba.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
