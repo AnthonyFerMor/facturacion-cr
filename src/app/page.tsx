@@ -55,6 +55,9 @@ async function Sesion() {
           <p>
             <Link href="/servicios">Servicios</Link>
           </p>
+          <p>
+            <Link href="/credenciales">Credenciales de Hacienda</Link>
+          </p>
         </>
       ) : (
         <p>

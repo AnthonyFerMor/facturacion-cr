@@ -1,0 +1,32 @@
+.texto {
+  color: var(--texto-2);
+}
+
+.revisada {
+  color: var(--ok-tinta);
+}
+
+/* El campo de archivo ocupa el alto de los demás; su botón se ve como los botones
+   secundarios de la app y no como el del navegador. */
+.archivo {
+  padding-left: var(--e1);
+  line-height: var(--alto-control);
+}
+
+.archivo::file-selector-button {
+  height: calc(var(--alto-control) - 2 * var(--e1));
+  margin-right: var(--e3);
+  padding: 0 var(--e3);
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio-control);
+  background: var(--tarjeta);
+  color: var(--texto);
+  font: 500 var(--letra-etiqueta) var(--sans);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .archivo::file-selector-button:hover {
+    background: var(--elevado);
+  }
+}
