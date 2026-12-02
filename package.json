@@ -9,6 +9,7 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev": "next dev",
+    "trabajos": "node scripts/cron-local.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -17,6 +18,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:db": "supabase test db",
+    "test:integracion": "vitest run --config vitest.integracion.config.mts",
     "test:e2e": "playwright test",
     "db:types": "supabase gen types --lang typescript --schema public > src/servidor/supabase/tipos.ts && prettier --write src/servidor/supabase/tipos.ts"
   },
