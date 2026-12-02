@@ -12,6 +12,10 @@ Una tabla `trabajos` en Postgres. El procesador, en `/api/trabajos/procesar`, ll
 
 pg_cron llama al procesador cada minuto por pg_net, con un secreto en el encabezado que está guardado en Supabase Vault. pg_net corta una llamada a los dos segundos si no se le indica otra cosa, así que se le pasa un tiempo de espera mayor, menor que el minuto del cron. «Emitir» también llama al procesador apenas termina, para no esperar al minuto siguiente. En local, un script hace de cron.
 
+Cada trabajo tiene cinco intentos. Después de una falla espera 30 segundos, 2 minutos, 8 minutos y 32 minutos; si el quinto intento también falla, queda como fallido con su último error. Quien cierra o reprograma un trabajo dice qué intento era el suyo, y la base lo ignora si otro procesador ya lo retomó. Cada llamada al procesador toma trabajos de a uno durante 25 segundos como mucho, y pg_net espera la respuesta 30.
+
+En la nube, la dirección del procesador y su secreto se cargan una vez en Vault, con `vault.create_secret`, bajo los nombres `procesador_url` y `procesador_secreto`. Sin esos dos valores la llamada de pg_cron no hace nada.
+
 ## Alternativas descartadas
 
 - Inngest o Trigger.dev: otro servicio, con su cuenta y su panel.

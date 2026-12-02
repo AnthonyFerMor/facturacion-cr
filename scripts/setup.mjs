@@ -3,6 +3,7 @@
 // Uso: npm run setup
 
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const ARCHIVO_ENV = ".env.local";
@@ -42,6 +43,17 @@ function escribirVariables(variables) {
   writeFileSync(ARCHIVO_ENV, `${lineas.join("\n").trimEnd()}\n`);
 }
 
+/** El valor que ya tiene una variable en .env.local, si está. */
+function variableGuardada(nombre) {
+  if (!existsSync(ARCHIVO_ENV)) {
+    return undefined;
+  }
+  const linea = readFileSync(ARCHIVO_ENV, "utf8")
+    .split("\n")
+    .find((l) => l.startsWith(`${nombre}=`));
+  return linea?.slice(nombre.length + 1) || undefined;
+}
+
 supabase(["start"]);
 supabase(["migration", "up"]);
 
@@ -49,11 +61,16 @@ const estado = JSON.parse(supabase(["status", "--output", "json"]));
 escribirVariables({
   NEXT_PUBLIC_SUPABASE_URL: estado.API_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: estado.PUBLISHABLE_KEY,
+  SUPABASE_SECRET_KEY: estado.SECRET_KEY,
+  // El secreto del procesador de trabajos se inventa una vez y se conserva.
+  SECRETO_TRABAJOS:
+    variableGuardada("SECRETO_TRABAJOS") ?? randomBytes(32).toString("hex"),
 });
 
 console.log(`
 Listo. Variables escritas en ${ARCHIVO_ENV}.
   App:     npm run dev
+  Cola:    npm run trabajos (procesa los trabajos pendientes mientras corre)
   Entrar:  mariana@ejemplo.test (persona de ejemplo)
   Correos: ${estado.MAILPIT_URL}
   Base:    ${estado.STUDIO_URL}
