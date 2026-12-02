@@ -48,6 +48,8 @@ jobs:
           git diff --exit-code -- src/servidor/supabase/tipos.ts
       - name: Pruebas de la base
         run: npm run test:db
+      - name: Pruebas de integración
+        run: npm run test:integracion
       - name: Build
         run: npm run build
       - name: Recorridos en el navegador

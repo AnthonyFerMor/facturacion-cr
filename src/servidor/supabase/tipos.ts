@@ -139,12 +139,90 @@ export type Database = {
           },
         ];
       };
+      trabajos: {
+        Row: {
+          comprobante_id: string | null;
+          creado_en: string;
+          estado: string;
+          id: string;
+          intentos: number;
+          max_intentos: number;
+          proximo_intento: string;
+          tipo: string;
+          tomado_hasta: string | null;
+          ultimo_error: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          comprobante_id?: string | null;
+          creado_en?: string;
+          estado?: string;
+          id?: string;
+          intentos?: number;
+          max_intentos?: number;
+          proximo_intento?: string;
+          tipo: string;
+          tomado_hasta?: string | null;
+          ultimo_error?: string | null;
+        };
+        Update: {
+          comprobante_id?: string | null;
+          creado_en?: string;
+          estado?: string;
+          id?: string;
+          intentos?: number;
+          max_intentos?: number;
+          proximo_intento?: string;
+          tipo?: string;
+          tomado_hasta?: string | null;
+          ultimo_error?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      cerrar_trabajo: {
+        Args: { p_id: string; p_intento: number };
+        Returns: boolean;
+      };
       emisor_actual: { Args: Record<PropertyKey, never>; Returns: string };
+      llamar_al_procesador: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      reprogramar_trabajo: {
+        Args: {
+          p_error: string;
+          p_espera_segundos: number;
+          p_id: string;
+          p_intento: number;
+        };
+        Returns: string;
+      };
+      tomar_trabajos: {
+        Args: { p_limite?: number };
+        Returns: {
+          comprobante_id: string | null;
+          creado_en: string;
+          estado: string;
+          id: string;
+          intentos: number;
+          max_intentos: number;
+          proximo_intento: string;
+          tipo: string;
+          tomado_hasta: string | null;
+          ultimo_error: string | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "trabajos";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
     };
     Enums: {
       [_ in never]: never;

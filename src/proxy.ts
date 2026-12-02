@@ -3,7 +3,12 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { SUPABASE_LLAVE_PUBLICA, SUPABASE_URL } from "@/servidor/entorno";
 
-const RUTAS_SIN_SESION = ["/entrar", "/auth/confirmar"];
+// El procesador de trabajos no tiene sesión: lo llama pg_cron y pide su propio secreto.
+const RUTAS_SIN_SESION = [
+  "/entrar",
+  "/auth/confirmar",
+  "/api/trabajos/procesar",
+];
 
 /**
  * Corre antes de cada pantalla. Renueva la sesión si el token venció y manda
