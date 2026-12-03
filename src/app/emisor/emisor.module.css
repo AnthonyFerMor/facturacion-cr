@@ -1,3 +1,33 @@
+/* El formulario a la izquierda y, a la derecha, el membrete como va a salir.
+   En un teléfono el membrete va primero, para ver qué se está llenando. */
+.disposicion {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--e14);
+  width: 100%;
+}
+
+.vista {
+  position: sticky;
+  top: var(--e8);
+  display: grid;
+  gap: var(--e3);
+}
+
+.vistaTitulo {
+  color: var(--texto-2);
+}
+
+/* Una hoja dentro de la hoja: el papel de la factura. */
+.papel {
+  padding: var(--e8);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-hoja);
+  background: var(--hoja);
+  box-shadow: var(--sombra-hoja);
+}
+
 .texto {
   color: var(--texto-2);
 }
@@ -15,4 +45,22 @@
 
 .guardado {
   color: var(--ok-tinta);
+}
+
+@media (max-width: 960px) {
+  .disposicion {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e8);
+  }
+
+  .vista {
+    position: static;
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .papel {
+    padding: var(--e5);
+  }
 }

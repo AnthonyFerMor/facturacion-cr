@@ -64,6 +64,9 @@ async function ListaDeServicios() {
 
   return (
     <Listado
+      resumen={
+        servicios.length === 1 ? "1 servicio" : `${servicios.length} servicios`
+      }
       accion={
         <EnlaceBoton href="/servicios/nuevo" variante="principal">
           Nuevo servicio

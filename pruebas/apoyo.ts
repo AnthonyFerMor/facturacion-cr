@@ -55,8 +55,9 @@ export async function entrar(pagina: Page, correo: string) {
   await pagina.goto(
     enlace.replaceAll("&amp;", "&").replace(SITIO_DE_SUPABASE, ""),
   );
+  // La barra muestra la cuenta de la sesión.
   await expect(
-    pagina.getByText(`Sesión iniciada como ${correo}`),
+    pagina.getByRole("banner").getByText(correo, { exact: true }),
   ).toBeVisible();
 }
 

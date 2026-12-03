@@ -41,8 +41,9 @@ test("una pantalla con sesión lleva los mismos encabezados", async ({
   expect(respuesta?.status()).toBe(200);
   expect(respuesta?.request().redirectedFrom()).toBeNull();
   await expect(pagina).toHaveURL("/");
+  // La barra muestra la cuenta de la sesión.
   await expect(
-    pagina.getByText(`Sesión iniciada como ${correo}`),
+    pagina.getByRole("banner").getByText(correo, { exact: true }),
   ).toBeVisible();
   await revisarEncabezados(respuesta);
 });
