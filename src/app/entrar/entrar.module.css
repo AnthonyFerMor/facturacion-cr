@@ -12,7 +12,7 @@
   display: grid;
   gap: var(--e6);
   padding: var(--e10);
-  background: var(--tarjeta);
+  background: var(--hoja);
   border: 1px solid var(--linea);
   border-radius: var(--radio-hoja);
   box-shadow: var(--sombra-hoja);
@@ -20,12 +20,13 @@
 
 .membrete {
   display: grid;
+  gap: var(--e1);
   padding-bottom: var(--e4);
-  border-bottom: 1px solid var(--linea);
+  border-bottom: 1px solid var(--regla);
 }
 
 .marca {
-  font: 500 var(--letra-marca) var(--sans);
+  font: 500 var(--letra-marca) var(--serif);
 }
 
 .descripcion {
@@ -39,7 +40,7 @@
 }
 
 .titulo {
-  font: 500 var(--letra-titulo) var(--sans);
+  font: 500 var(--letra-titulo) var(--serif);
 }
 
 /* Un correo largo se parte en vez de salirse de la hoja. */

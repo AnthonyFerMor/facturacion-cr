@@ -1,0 +1,47 @@
+.numero {
+  display: grid;
+  gap: var(--e2);
+}
+
+.titulo {
+  color: var(--texto-2);
+}
+
+.partes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1) var(--e3);
+  margin: 0;
+}
+
+/* En el marcado el nombre va primero (dt antes que dd); a la vista, debajo. */
+.parte {
+  display: grid;
+  gap: var(--e1);
+}
+
+.digitos {
+  grid-row: 1;
+  margin: 0;
+  font: 400 var(--letra-numero) var(--mono);
+}
+
+.nombre {
+  grid-row: 2;
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-3);
+}
+
+.parte[data-destacada] .digitos {
+  color: var(--acento);
+}
+
+@media (max-width: 640px) {
+  .partes {
+    gap: var(--e1) var(--e2);
+  }
+
+  .digitos {
+    font: 400 var(--letra-campo-tactil) var(--mono);
+  }
+}

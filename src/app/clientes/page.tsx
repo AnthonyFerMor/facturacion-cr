@@ -62,6 +62,9 @@ async function ListaDeClientes() {
 
   return (
     <Listado
+      resumen={
+        clientes.length === 1 ? "1 cliente" : `${clientes.length} clientes`
+      }
       accion={
         <EnlaceBoton href="/clientes/nuevo" variante="principal">
           Nuevo cliente

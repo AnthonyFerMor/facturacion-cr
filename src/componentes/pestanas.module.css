@@ -1,0 +1,60 @@
+/* Las pestañas se apoyan sobre el borde de arriba de la hoja. En un teléfono, si
+   no caben, se desplazan de lado sin mover la página. */
+.pestanas {
+  display: flex;
+  align-items: end;
+  gap: var(--e1);
+  padding: 0 var(--e4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pestana {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: var(--alto-pestana);
+  padding: 0 var(--e5);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radio-pestana) var(--radio-pestana) 0 0;
+  color: var(--texto-2);
+  text-decoration: none;
+  transition:
+    background-color var(--rapido) var(--curva),
+    color var(--rapido) var(--curva);
+}
+
+@media (hover: hover) {
+  .pestana:not([aria-current]):hover {
+    background: var(--elevado);
+    color: var(--texto);
+  }
+}
+
+/* La pestaña de la pantalla actual es del mismo papel que la hoja y tapa su borde. */
+.pestana[aria-current] {
+  position: relative;
+  z-index: 1;
+  height: calc(var(--alto-pestana) + 1px);
+  margin-bottom: -1px;
+  border-color: var(--linea);
+  background: var(--hoja);
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.pestana:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 640px) {
+  .pestanas {
+    gap: 0;
+    padding: 0 var(--e1);
+  }
+
+  .pestana {
+    padding: 0 var(--e3);
+  }
+}

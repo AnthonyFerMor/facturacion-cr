@@ -4,14 +4,10 @@
   gap: var(--e3);
   width: 100%;
   max-width: 480px;
-  padding: var(--e6);
-  border: 1px solid var(--linea-fuerte);
-  border-radius: var(--radio-tarjeta);
-  background: var(--tarjeta);
 }
 
 .titulo {
-  font: 500 var(--letra-marca) var(--sans);
+  font: 500 var(--letra-seccion) var(--serif);
 }
 
 .vacio p {

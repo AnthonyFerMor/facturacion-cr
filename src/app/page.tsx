@@ -2,68 +2,162 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { Boton } from "@/componentes/boton";
+import { EnlaceBoton } from "@/componentes/boton";
+import { Estado } from "@/componentes/estado";
+import { Membrete } from "@/componentes/membrete";
+import { NumeroPartido } from "@/componentes/numero-partido";
+import { Pagina } from "@/componentes/pagina";
+import { Vacio } from "@/componentes/vacio";
 import { tipoDeIdentificacion } from "@/dominio/identificacion";
-import { salir } from "@/servidor/sesion";
 import { crearClienteSupabase } from "@/servidor/supabase/cliente";
 
 import estilos from "./inicio.module.css";
 
+// En el número de 20 dígitos, el tipo de comprobante de la factura de exportación
+// (docs/producto.md). El número cuenta desde 1 (decisión 0006).
+const TIPO_EXPORTACION = "09";
+const PRIMER_NUMERO = "0000000001";
+
 export default function Inicio() {
   return (
-    <main className={estilos.pagina}>
-      <h1 className={estilos.marca}>Facturación CR</h1>
+    <Pagina>
       <Suspense
-        fallback={<p className={estilos.apagado}>Cargando la sesión…</p>}
+        fallback={<p className={estilos.apagado}>Cargando su archivo…</p>}
       >
-        <Sesion />
+        <Archivo />
       </Suspense>
-    </main>
+    </Pagina>
   );
 }
 
 // Lee la sesión en cada solicitud; por eso va dentro de <Suspense>.
-async function Sesion() {
+async function Archivo() {
   const supabase = await crearClienteSupabase();
   const { data } = await supabase.auth.getClaims();
   if (!data) {
     redirect("/entrar");
   }
 
-  // Las políticas RLS dejan ver solo el emisor propio.
-  const { data: emisor } = await supabase
-    .from("emisores")
-    .select("nombre, tipo_identificacion, numero_identificacion")
-    .maybeSingle();
+  // Las políticas RLS dejan ver solo lo propio: no hace falta filtrar.
+  const [{ data: emisor }, clientes, servicios] = await Promise.all([
+    supabase
+      .from("emisores")
+      .select(
+        "nombre, tipo_identificacion, numero_identificacion, correo, actividad_economica, sucursal, terminal",
+      )
+      .maybeSingle(),
+    supabase.from("clientes").select("id", { count: "exact", head: true }),
+    supabase.from("servicios").select("id", { count: "exact", head: true }),
+  ]);
 
   return (
-    <div className={estilos.sesion}>
-      <p>Sesión iniciada como {data.claims.email}</p>
+    <div className={estilos.archivo}>
       {emisor ? (
-        <>
-          <p>
-            Emisor: {emisor.nombre},{" "}
-            {tipoDeIdentificacion(
-              emisor.tipo_identificacion,
-            )?.nombre.toLowerCase()}{" "}
-            {emisor.numero_identificacion}.{" "}
-            <Link href="/emisor">Editar el emisor</Link>
-          </p>
-          <p>
-            <Link href="/clientes">Clientes</Link>
-          </p>
-          <p>
-            <Link href="/servicios">Servicios</Link>
-          </p>
-        </>
+        <Membrete
+          comoTitulo
+          nombre={emisor.nombre}
+          datos={[
+            `${tipoDeIdentificacion(emisor.tipo_identificacion)?.nombre ?? "Identificación"} ${emisor.numero_identificacion}`,
+            `Actividad ${emisor.actividad_economica}`,
+            emisor.correo,
+          ]}
+          aparte={
+            <NumeroPartido
+              titulo="Numeración de sus facturas de exportación"
+              partes={[
+                { digitos: emisor.sucursal, nombre: "sucursal" },
+                { digitos: emisor.terminal, nombre: "terminal" },
+                {
+                  digitos: TIPO_EXPORTACION,
+                  nombre: "exportación",
+                  destacada: true,
+                },
+                { digitos: PRIMER_NUMERO, nombre: "número, desde 1" },
+              ]}
+            />
+          }
+        />
       ) : (
-        <p>
-          Todavía no hay un emisor. <Link href="/emisor">Crear el emisor</Link>
-        </p>
+        <>
+          <h1 className={estilos.titulo}>Inicio</h1>
+          <Vacio titulo="Todavía no hay un emisor">
+            <p>
+              Los datos del emisor salen en el encabezado de cada factura. Hay
+              que guardarlos antes de emitir.
+            </p>
+            <EnlaceBoton href="/emisor" variante="principal">
+              Crear el emisor
+            </EnlaceBoton>
+          </Vacio>
+        </>
       )}
-      <form action={salir}>
-        <Boton type="submit">Salir</Boton>
-      </form>
+
+      <section className={estilos.indice}>
+        <h2 className={estilos.seccion}>Su archivo</h2>
+        <ul className={estilos.filas}>
+          <Fila
+            href="/clientes"
+            nombre="Clientes del exterior"
+            nota="Las personas y empresas a las que les factura"
+            cifra={clientes.count}
+            accion="Ver clientes"
+          />
+          <Fila
+            href="/servicios"
+            nombre="Servicios"
+            nota="Lo que factura, con su código CAByS y su precio"
+            cifra={servicios.count}
+            accion="Ver servicios"
+          />
+          <li>
+            <Link href="/emisor" className={estilos.fila}>
+              <span className={estilos.texto}>
+                <span className={estilos.nombre}>Datos del emisor</span>
+                <span className={estilos.nota}>
+                  Salen en el encabezado de cada factura
+                </span>
+              </span>
+              <span className={estilos.estado}>
+                {emisor ? (
+                  <Estado tono="ok">Guardados</Estado>
+                ) : (
+                  <Estado tono="neutro">Sin guardar</Estado>
+                )}
+              </span>
+              <span className={estilos.accion}>
+                {emisor ? "Editar" : "Crear"}
+              </span>
+            </Link>
+          </li>
+        </ul>
+      </section>
     </div>
+  );
+}
+
+function Fila({
+  href,
+  nombre,
+  nota,
+  cifra,
+  accion,
+}: {
+  href: string;
+  nombre: string;
+  nota: string;
+  cifra: number | null;
+  accion: string;
+}) {
+  return (
+    <li>
+      <Link href={href} className={estilos.fila}>
+        <span className={estilos.texto}>
+          <span className={estilos.nombre}>{nombre}</span>
+          <span className={estilos.nota}>{nota}</span>
+        </span>
+        <span className={estilos.cifra}>{cifra}</span>
+        <span className={estilos.accion}>{accion}</span>
+      </Link>
+    </li>
   );
 }
