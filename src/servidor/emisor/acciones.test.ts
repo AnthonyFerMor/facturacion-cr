@@ -1,20 +1,28 @@
 import { redirect } from "next/navigation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ConsultaDeActividades } from "@/hacienda/api-publica";
 
-import { buscarActividades } from "./acciones";
+import { buscarActividades, guardarEmisor } from "./acciones";
+import type { ValoresDelEmisor } from "./esquema";
 
 // La acción le pasa a la API pública de Hacienda lo que escribe la persona, y
 // Hacienda bloquea la IP diez minutos si se pasa el límite de solicitudes. Por eso
 // solo consulta, y solo a quien tiene sesión, un número con el formato de su tipo.
 
-const dobles = vi.hoisted(() => ({
-  clienteConSesion: vi.fn(),
-  consultarActividades: vi.fn(),
-}));
+const dobles = vi.hoisted(() => {
+  const upsert = vi.fn();
+  const from = vi.fn(() => ({ upsert }));
+  return {
+    clienteConSesion: vi.fn(),
+    consultarActividades: vi.fn(),
+    from,
+    upsert,
+  };
+});
 
-// Dobles de la sesión y de Hacienda: las pruebas no tocan la base ni la red.
+// Dobles de la sesión, de Supabase y de Hacienda: las pruebas no tocan la base
+// ni la red.
 vi.mock("@/servidor/supabase/cliente", () => ({
   clienteConSesion: dobles.clienteConSesion,
 }));
@@ -75,4 +83,106 @@ describe("buscarActividades", () => {
     );
     expect(dobles.consultarActividades).not.toHaveBeenCalled();
   });
+});
+
+// Cada persona tiene un solo emisor, el de su sesión: guardar lo crea o lo
+// reemplaza. La base contesta con códigos de Postgres que la persona no entiende,
+// y la acción los convierte en mensajes.
+
+const USUARIO = "usuario-de-la-sesion";
+const EMISOR: ValoresDelEmisor = {
+  tipo_identificacion: "01",
+  numero_identificacion: "100000042",
+  nombre: "Mariana Solís Vargas",
+  correo: "mariana@ejemplo.test",
+  actividad_economica: "6201.0",
+  sucursal: "001",
+  terminal: "00001",
+};
+const MENSAJE_GENERAL =
+  "No se pudo guardar el emisor. Intente de nuevo en un momento.";
+
+function guardar(
+  campos: Record<string, string>,
+): ReturnType<typeof guardarEmisor> {
+  const datos = new FormData();
+  for (const [campo, valor] of Object.entries(campos)) {
+    datos.set(campo, valor);
+  }
+  return guardarEmisor({}, datos);
+}
+
+/** El error de un código de Postgres, como lo manda PostgREST y lo pasa su cliente. */
+function errorDePostgres(codigo: string) {
+  return {
+    code: codigo,
+    details: null,
+    hint: null,
+    message: `Respuesta de prueba: ${codigo}`,
+  };
+}
+
+describe("guardarEmisor", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    dobles.clienteConSesion.mockResolvedValue({
+      supabase: { from: dobles.from },
+      usuario: USUARIO,
+    });
+    dobles.upsert.mockResolvedValue({ error: null });
+    // El error que no se reconoce va al log; qué se escribe ahí no se prueba acá.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("con datos que no pasan la revisión devuelve los errores por campo sin pedir la sesión", async () => {
+    expect(await guardar({ ...EMISOR, nombre: "Ana", sucursal: "1" })).toEqual({
+      errores: { nombre: expect.any(String), sucursal: expect.any(String) },
+    });
+    expect(dobles.clienteConSesion).not.toHaveBeenCalled();
+    expect(dobles.from).not.toHaveBeenCalled();
+  });
+
+  it("guarda el emisor del usuario de la sesión, nuevo o ya creado", async () => {
+    expect(await guardar(EMISOR)).toEqual({ guardado: true });
+
+    expect(dobles.from).toHaveBeenCalledExactlyOnceWith("emisores");
+    expect(dobles.upsert).toHaveBeenCalledExactlyOnceWith(
+      { usuario_id: USUARIO, ...EMISOR },
+      { onConflict: "usuario_id" },
+    );
+  });
+
+  // Con otro usuario_id, la persona escribiría sobre el emisor de otra cuenta.
+  it("guarda con el usuario de la sesión aunque el formulario traiga otro usuario_id", async () => {
+    await guardar({ ...EMISOR, usuario_id: "usuario-de-otra-persona" });
+
+    expect(dobles.upsert).toHaveBeenCalledExactlyOnceWith(
+      { usuario_id: USUARIO, ...EMISOR },
+      { onConflict: "usuario_id" },
+    );
+  });
+
+  // Lo único que puede repetirse es la identificación, que ya es de otro emisor.
+  it("con una identificación repetida (23505) marca el error en ese campo", async () => {
+    dobles.upsert.mockResolvedValue({ error: errorDePostgres("23505") });
+
+    expect(await guardar(EMISOR)).toEqual({
+      errores: {
+        numero_identificacion: "Esa identificación ya es de otro emisor",
+      },
+    });
+  });
+
+  it.each(["42501", "08006"])(
+    "con el código %s devuelve el mensaje general",
+    async (codigo) => {
+      dobles.upsert.mockResolvedValue({ error: errorDePostgres(codigo) });
+
+      expect(await guardar(EMISOR)).toEqual({ error: MENSAJE_GENERAL });
+    },
+  );
 });
