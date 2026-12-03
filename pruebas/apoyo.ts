@@ -59,6 +59,11 @@ export async function entrar(pagina: Page, correo: string) {
   await expect(
     pagina.getByRole("banner").getByText(correo, { exact: true }),
   ).toBeVisible();
+  // El inicio llega por partes: la barra primero y el contenido, con su título,
+  // después. Sin esperarlo, axe revisaría la pantalla de «Cargando su archivo…».
+  await expect(
+    pagina.getByRole("main").getByRole("heading", { level: 1 }),
+  ).toBeVisible();
 }
 
 /** Corre axe sobre la pantalla y falla con la lista de lo que encuentre. */

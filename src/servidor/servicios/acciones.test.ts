@@ -1,26 +1,48 @@
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BusquedaEnCabys, CodigoCabys } from "@/hacienda/api-publica";
 
-import { buscarCabys } from "./acciones";
+import { buscarCabys, guardarServicio } from "./acciones";
+import type { ValoresDelServicio } from "./esquema";
 
 // La acción le pasa a la API pública de Hacienda lo que escribe la persona, y
 // Hacienda bloquea la IP diez minutos si se pasa el límite de solicitudes. Por eso
 // solo busca, y solo para quien tiene sesión, un texto de 3 a 100 caracteres.
 
-const dobles = vi.hoisted(() => ({
-  clienteConSesion: vi.fn(),
-  buscarEnCabys: vi.fn(),
-}));
+const dobles = vi.hoisted(() => {
+  const select = vi.fn();
+  const eq = vi.fn(() => ({ select }));
+  const update = vi.fn(() => ({ eq }));
+  const insert = vi.fn();
+  const from = vi.fn(() => ({ insert, update }));
+  return {
+    clienteConSesion: vi.fn(),
+    buscarEnCabys: vi.fn(),
+    from,
+    insert,
+    update,
+    eq,
+    select,
+  };
+});
 
-// Dobles de la sesión y de Hacienda: las pruebas no tocan la base ni la red.
+// Dobles de la sesión, de Supabase y de Hacienda: las pruebas no tocan la base
+// ni la red.
 vi.mock("@/servidor/supabase/cliente", () => ({
   clienteConSesion: dobles.clienteConSesion,
 }));
 vi.mock("@/hacienda/api-publica", () => ({
   buscarEnCabys: dobles.buscarEnCabys,
 }));
+// Fuera de una solicitud de Next, revalidatePath falla.
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+// redirect sigue cortando la acción con su error; el doble anota a dónde manda.
+vi.mock(import("next/navigation"), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, redirect: vi.fn(original.redirect) };
+});
 
 /** Un código CAByS inventado de 13 dígitos que empieza con `primerDigito`. */
 function codigo(primerDigito: number, orden: number): CodigoCabys {
@@ -113,5 +135,159 @@ describe("buscarCabys", () => {
 
     await expect(buscarCabys("software")).rejects.toThrow("NEXT_REDIRECT");
     expect(dobles.buscarEnCabys).not.toHaveBeenCalled();
+  });
+});
+
+// Las políticas RLS deciden qué servicios puede crear y cambiar cada persona, y la
+// base contesta con códigos de Postgres que la persona no entiende. La acción los
+// convierte en mensajes, y con datos que no pasan la revisión no llega a la base.
+
+const ID = "3f1c2a4e-8b7d-4e2f-9a6b-1c2d3e4f5a6b";
+const SERVICIO: ValoresDelServicio = {
+  codigo_cabys: "8314300000000",
+  descripcion_cabys: "Servicios de diseño y desarrollo de software originales",
+  detalle: "Desarrollo de software",
+  unidad_medida: "h",
+  precio_unitario: "45,50",
+  moneda: "USD",
+};
+/** El servicio como lo deja la revisión: el precio, como número. */
+const SERVICIO_REVISADO = { ...SERVICIO, precio_unitario: 45.5 };
+const AVISO_SIN_EMISOR =
+  "Antes de guardar un servicio, complete los datos del emisor.";
+const MENSAJE_GENERAL =
+  "No se pudo guardar el servicio. Intente de nuevo en un momento.";
+const YA_NO_EXISTE =
+  "Ese servicio ya no existe. Vuelva a la lista de servicios.";
+
+function guardar(
+  id: string | null,
+  cambios: Partial<ValoresDelServicio> = {},
+): ReturnType<typeof guardarServicio> {
+  const datos = new FormData();
+  for (const [campo, valor] of Object.entries({ ...SERVICIO, ...cambios })) {
+    datos.set(campo, valor);
+  }
+  return guardarServicio(id, {}, datos);
+}
+
+/** El error de un código de Postgres, como lo manda PostgREST y lo pasa su cliente. */
+function errorDePostgres(codigo: string) {
+  return {
+    code: codigo,
+    details: null,
+    hint: null,
+    message: `Respuesta de prueba: ${codigo}`,
+  };
+}
+
+describe("guardarServicio", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    dobles.clienteConSesion.mockResolvedValue({
+      supabase: { from: dobles.from },
+      usuario: "usuario-de-prueba",
+    });
+    dobles.insert.mockResolvedValue({ error: null });
+    dobles.select.mockResolvedValue({ data: [{ id: ID }], error: null });
+    // El error que no se reconoce va al log; qué se escribe ahí no se prueba acá.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["crear", null],
+    ["cambiar", ID],
+  ])(
+    "al %s con datos que no pasan la revisión devuelve los errores por campo sin pedir la sesión",
+    async (_caso, id) => {
+      expect(
+        await guardar(id, { codigo_cabys: "4321000000000", detalle: "" }),
+      ).toEqual({
+        errores: {
+          codigo_cabys: expect.any(String),
+          detalle: expect.any(String),
+        },
+      });
+      expect(dobles.clienteConSesion).not.toHaveBeenCalled();
+      expect(dobles.from).not.toHaveBeenCalled();
+    },
+  );
+
+  it("crea el servicio, revalida la lista y manda a ella", async () => {
+    await expect(guardar(null)).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(dobles.from).toHaveBeenCalledExactlyOnceWith("servicios");
+    expect(dobles.insert).toHaveBeenCalledExactlyOnceWith(SERVICIO_REVISADO);
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith(
+      "/servicios",
+      "layout",
+    );
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/servicios");
+  });
+
+  // La política de insert solo frena a quien todavía no tiene emisor.
+  it("al crear sin emisor (42501) pide completar los datos del emisor", async () => {
+    dobles.insert.mockResolvedValue({ error: errorDePostgres("42501") });
+
+    expect(await guardar(null)).toEqual({ error: AVISO_SIN_EMISOR });
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it.each(["23514", "08006"])(
+    "al crear con el código %s devuelve el mensaje general",
+    async (codigo) => {
+      dobles.insert.mockResolvedValue({ error: errorDePostgres(codigo) });
+
+      expect(await guardar(null)).toEqual({ error: MENSAJE_GENERAL });
+      expect(redirect).not.toHaveBeenCalled();
+    },
+  );
+
+  it("cambia el servicio de ese id, revalida la lista y manda a ella", async () => {
+    await expect(guardar(ID)).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(dobles.from).toHaveBeenCalledExactlyOnceWith("servicios");
+    expect(dobles.update).toHaveBeenCalledExactlyOnceWith(SERVICIO_REVISADO);
+    expect(dobles.eq).toHaveBeenCalledExactlyOnceWith("id", ID);
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith(
+      "/servicios",
+      "layout",
+    );
+    expect(redirect).toHaveBeenCalledExactlyOnceWith("/servicios");
+  });
+
+  it.each([
+    ["vacío", ""],
+    ["un número", "123"],
+    ["un texto cualquiera", "' OR 1=1 --"],
+  ])(
+    "con un id %s responde que ya no existe sin llamar a update",
+    async (_caso, id) => {
+      expect(await guardar(id)).toEqual({ error: YA_NO_EXISTE });
+      expect(dobles.update).not.toHaveBeenCalled();
+    },
+  );
+
+  // Las políticas RLS esconden los servicios de otro emisor: el cambio no los
+  // encuentra, igual que a uno borrado.
+  it("si el cambio no devuelve filas, responde que ya no existe", async () => {
+    dobles.select.mockResolvedValue({ data: [], error: null });
+
+    expect(await guardar(ID)).toEqual({ error: YA_NO_EXISTE });
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("si el cambio falla, devuelve el mensaje general", async () => {
+    dobles.select.mockResolvedValue({
+      data: null,
+      error: errorDePostgres("08006"),
+    });
+
+    expect(await guardar(ID)).toEqual({ error: MENSAJE_GENERAL });
+    expect(redirect).not.toHaveBeenCalled();
   });
 });
