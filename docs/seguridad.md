@@ -23,6 +23,7 @@ Qué protege la app, de quién, con qué medida y qué riesgo queda. Vale para l
 | Un secreto o una llave entra al repo. | `.env.example` sin valores, el bloqueo de secretos de GitHub al hacer push y llaves de prueba que se generan en local y no se guardan en el repo. |
 | Una dependencia comprometida o con fallas. | Versiones exactas con lockfile, alertas de Dependabot y actualizaciones hechas a propósito. El SDK usa node-forge, que tiene un aviso abierto (GHSA-86w9-cpqp-85rv) sobre la verificación de firmas RSA; el SDK lo sigue en su issue #69. |
 | Texto de Hacienda o de un cliente que se muestra en pantalla. | Se muestra como texto, nunca como HTML. |
+| Otro sitio carga la app en un iframe transparente y hace que alguien con sesión apriete un botón sin verlo, como guardar el emisor o salir. | Todas las respuestas llevan `Content-Security-Policy: frame-ancestors 'none'` y `X-Frame-Options: DENY`, y el navegador no muestra la app dentro de otro sitio. Un recorrido de Playwright los comprueba en una pantalla sin sesión y en otra con sesión. |
 
 ## Riesgo que queda
 
