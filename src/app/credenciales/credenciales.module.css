@@ -19,7 +19,7 @@
   padding: 0 var(--e3);
   border: 1px solid var(--linea-fuerte);
   border-radius: var(--radio-control);
-  background: var(--tarjeta);
+  background: var(--hoja);
   color: var(--texto);
   font: 500 var(--letra-etiqueta) var(--sans);
   cursor: pointer;
