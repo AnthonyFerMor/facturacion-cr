@@ -26,6 +26,10 @@
 .DS_Store
 *.pem
 
+# llaves de prueba
+/.llaves/
+*.p12
+
 # debug
 npm-debug.log*
 yarn-debug.log*

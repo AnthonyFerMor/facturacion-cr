@@ -1,0 +1,74 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { ocultarSecretos, registrarError } from "./registro";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+// Un secreto en un log queda en la plataforma y lo lee cualquiera con acceso al panel.
+describe("datos que llegan a los logs", () => {
+  it("muestra los campos que sirven para seguir una falla", () => {
+    const datos = {
+      codigo: "23505",
+      comprobante: "c1",
+      trabajo: "t1",
+      intento: 2,
+    };
+
+    expect(ocultarSecretos(datos)).toEqual(datos);
+  });
+
+  it.each(["usuario", "contrasena", "llave", "pin"])(
+    "oculta la credencial «%s»",
+    (campo) => {
+      expect(ocultarSecretos({ [campo]: "valor-secreto" })).toEqual({
+        [campo]: "[oculto]",
+      });
+    },
+  );
+
+  it("oculta un campo que nadie permitió", () => {
+    expect(ocultarSecretos({ campoNuevo: "valor-secreto" })).toEqual({
+      campoNuevo: "[oculto]",
+    });
+  });
+
+  it.each([
+    ["un objeto", { pin: "valor-secreto" }],
+    ["una lista", ["valor-secreto"]],
+    ["un error", new Error("valor-secreto")],
+    ["un archivo", Buffer.from("valor-secreto")],
+  ])("oculta %s aunque venga en un campo permitido", (_nombre, valor) => {
+    expect(ocultarSecretos({ codigo: valor })).toEqual({ codigo: "[oculto]" });
+  });
+});
+
+describe("registro de una falla", () => {
+  it("escribe una línea de JSON sin los secretos", () => {
+    const salida = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    registrarError("No se guardó", { codigo: "23505", pin: "valor-secreto" });
+
+    expect(salida).toHaveBeenCalledOnce();
+    const linea = String(salida.mock.calls[0][0]);
+    expect(linea).not.toContain("\n");
+    expect(JSON.parse(linea)).toEqual({
+      nivel: "error",
+      mensaje: "No se guardó",
+      codigo: "23505",
+      pin: "[oculto]",
+    });
+  });
+
+  it("no deja que un dato cambie el nivel ni el mensaje", () => {
+    const salida = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    registrarError("No se guardó", { nivel: "info", mensaje: "otro" });
+
+    expect(JSON.parse(String(salida.mock.calls[0][0]))).toEqual({
+      nivel: "error",
+      mensaje: "No se guardó",
+    });
+  });
+});

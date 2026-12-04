@@ -51,6 +51,45 @@ export type Database = {
           },
         ];
       };
+      credenciales_hacienda: {
+        Row: {
+          ambiente: string;
+          certificado_vence_en: string;
+          contrasena: string;
+          emisor_id: string;
+          llave: string;
+          pin: string;
+          usuario: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ambiente: string;
+          certificado_vence_en: string;
+          contrasena: string;
+          emisor_id: string;
+          llave: string;
+          pin: string;
+          usuario: string;
+        };
+        Update: {
+          ambiente?: string;
+          certificado_vence_en?: string;
+          contrasena?: string;
+          emisor_id?: string;
+          llave?: string;
+          pin?: string;
+          usuario?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "credenciales_hacienda_emisor_id_fkey";
+            columns: ["emisor_id"];
+            isOneToOne: false;
+            referencedRelation: "emisores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       emisores: {
         Row: {
           actividad_economica: string;

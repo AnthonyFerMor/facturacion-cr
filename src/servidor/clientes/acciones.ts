@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { esId } from "../formulario";
+import { registrarError } from "../registro";
 import { clienteConSesion } from "../supabase/cliente";
 import {
   revisarCliente,
@@ -51,7 +52,7 @@ export async function guardarCliente(
       };
     }
     if (error) {
-      console.error("No se pudo crear el cliente:", error.code);
+      registrarError("No se pudo crear el cliente", { codigo: error.code });
       return { error: NO_SE_GUARDO };
     }
   } else {
@@ -66,7 +67,7 @@ export async function guardarCliente(
       .eq("id", id)
       .select("id");
     if (error) {
-      console.error("No se pudo cambiar el cliente:", error.code);
+      registrarError("No se pudo cambiar el cliente", { codigo: error.code });
       return { error: NO_SE_GUARDO };
     }
     if (data.length === 0) {

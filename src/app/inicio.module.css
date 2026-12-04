@@ -81,7 +81,9 @@
   color: var(--texto-2);
 }
 
+/* Siempre en la última columna, también en una fila sin cifra ni estado. */
 .accion {
+  grid-column: -2 / -1;
   color: var(--acento);
   text-align: right;
   text-underline-offset: 2px;
