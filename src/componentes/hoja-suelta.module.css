@@ -1,0 +1,50 @@
+/* La misma hoja sobre el fondo que la pantalla de entrada. */
+.pagina {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--e6) var(--e4);
+}
+
+.hoja {
+  width: 100%;
+  max-width: 440px;
+  display: grid;
+  gap: var(--e6);
+  padding: var(--e10);
+  background: var(--hoja);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-hoja);
+  box-shadow: var(--sombra-hoja);
+}
+
+.marca {
+  padding-bottom: var(--e4);
+  border-bottom: 1px solid var(--regla);
+  font: 500 var(--letra-marca) var(--serif);
+}
+
+.cabeza {
+  display: grid;
+  gap: var(--e2);
+}
+
+.titulo {
+  font: 500 var(--letra-titulo) var(--serif);
+}
+
+.texto {
+  color: var(--texto-2);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+}
+
+@media (max-width: 480px) {
+  .hoja {
+    padding: var(--e6);
+  }
+}

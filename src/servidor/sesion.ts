@@ -64,6 +64,11 @@ export async function pedirEnlace(
 
 export async function salir() {
   const supabase = await crearClienteSupabase();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    // El alcance global borra la cookie solo si Auth revocó la sesión. El local la
+    // borra antes de llamar a Auth, así que este navegador sale aunque Auth no conteste.
+    await supabase.auth.signOut({ scope: "local" });
+  }
   redirect("/entrar");
 }

@@ -1,16 +1,18 @@
+/* La lista ocupa el ancho de la hoja. Arriba, cuántos hay y la acción para crear. */
 .listado {
   display: grid;
   gap: var(--e4);
   width: 100%;
-  max-width: 880px;
 }
 
 .acciones {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e4);
 }
 
-.tarjeta {
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-tarjeta);
-  background: var(--tarjeta);
+.resumen {
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
 }

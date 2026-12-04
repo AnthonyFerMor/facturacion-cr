@@ -1,26 +1,107 @@
-.pagina {
+.archivo {
   display: grid;
-  justify-items: start;
-  gap: var(--e4);
-  padding: var(--e8);
+  gap: var(--e10);
+  width: 100%;
 }
 
-.marca {
-  font: 500 var(--letra-marca) var(--sans);
-}
-
-.sesion {
-  display: grid;
-  justify-items: start;
-  gap: var(--e3);
+.titulo {
+  font: 500 var(--letra-titulo) var(--serif);
 }
 
 .apagado {
   color: var(--texto-3);
 }
 
-@media (max-width: 480px) {
-  .pagina {
-    padding: var(--e4);
+.indice {
+  display: grid;
+  gap: var(--e3);
+}
+
+.seccion {
+  font: 500 var(--letra-seccion) var(--serif);
+}
+
+/* El índice del archivo: renglones de libro, cada uno lleva a su sección. Las filas
+   comparten las columnas (subgrid), así las cifras y las acciones quedan alineadas. */
+.filas {
+  display: grid;
+  column-gap: var(--e12);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linea);
+}
+
+.filas li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  border-bottom: 1px solid var(--linea);
+}
+
+.fila {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: var(--e12);
+  padding: var(--e4) 0;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .fila:hover .nombre,
+  .fila:hover .accion {
+    text-decoration: underline;
+  }
+}
+
+.texto {
+  display: grid;
+  gap: var(--e1);
+}
+
+.nombre {
+  font-weight: 500;
+}
+
+.nota {
+  color: var(--texto-2);
+}
+
+.cifra {
+  font: 400 var(--letra-cifra) var(--serif);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+}
+
+.estado {
+  justify-self: end;
+  color: var(--texto-2);
+}
+
+.accion {
+  color: var(--acento);
+  text-align: right;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .archivo {
+    gap: var(--e8);
+  }
+
+  .filas {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .fila {
+    column-gap: var(--e4);
+    padding: var(--e3) 0;
+  }
+
+  .accion {
+    display: none;
   }
 }

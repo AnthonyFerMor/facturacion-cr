@@ -1,16 +1,19 @@
 /* Valores del diseño (docs/diseno.md). Todo lo demás los usa desde acá. */
 :root {
-  /* Superficies y texto: una sola escala de grises neutros. */
-  --fondo: #fafafa;
-  --tarjeta: #ffffff;
-  --elevado: #f4f4f5;
-  --texto: #171717;
-  --texto-2: #525252;
-  --texto-3: #737373;
-  --linea: rgba(23, 23, 23, 0.08);
-  --linea-fuerte: rgba(23, 23, 23, 0.16);
-  /* El borde de un campo tiene contraste de 3:1 con el blanco: es lo único que lo delimita. */
-  --borde-campo: #8f8f8f;
+  /* Superficies y texto: grises apenas fríos, como el papel bajo luz de oficina.
+     Cada pantalla es una hoja blanca sobre el escritorio. */
+  --escritorio: #e9ebee;
+  --hoja: #ffffff;
+  --elevado: #f3f4f6;
+  --texto: #16181d;
+  --texto-2: #4a505c;
+  --texto-3: #646a76;
+  --linea: rgba(22, 24, 29, 0.1);
+  --linea-fuerte: rgba(22, 24, 29, 0.18);
+  /* La raya que cierra un membrete o el encabezado de una tabla, como en un libro. */
+  --regla: var(--texto);
+  /* El borde de un campo tiene contraste de 3:1 con la hoja: es lo único que lo delimita. */
+  --borde-campo: #868b95;
 
   /* Un solo acento: el azul de tinta. El ícono (icon.svg) repite este valor,
      porque un SVG suelto no lee las propiedades de la página. */
@@ -35,34 +38,44 @@
   --e2: 8px;
   --e3: 12px;
   --e4: 16px;
+  --e5: 20px;
   --e6: 24px;
   --e8: 32px;
   --e10: 40px;
+  --e12: 48px;
+  --e14: 56px;
 
   /* Tipografía: tamaño e interlineado de cada papel. */
   --sans: var(--fuente-sans), sans-serif;
+  --serif: var(--fuente-serif), serif;
   --mono: var(--fuente-mono), monospace;
   --letra-nota: 12px/16px;
   --letra-etiqueta: 13px/20px;
   --letra-base: 14px/20px;
   --letra-campo-tactil: 16px/20px;
-  --letra-marca: 16px/24px;
-  --letra-titulo: 28px/32px;
+  --letra-marca: 20px/24px;
+  --letra-seccion: 20px/28px;
+  --letra-cifra: 24px/28px;
+  --letra-titulo: 32px/40px;
+  --letra-membrete: 36px/40px;
+  --letra-numero: 18px/24px;
 
+  --alto-barra: 64px;
+  --alto-pestana: 40px;
+  --ancho-pagina: 1264px;
   --alto-control: 36px;
   --alto-control-ancho: 44px;
   --alto-fila: 48px;
   --alto-area: 80px;
-  --radio-control: 8px;
-  --radio-tarjeta: 12px;
+  --radio-control: 6px;
+  --radio-pestana: 6px;
   --radio-hoja: 4px;
-  --sombra-chica: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --sombra-hoja: 0 8px 24px rgba(0, 0, 0, 0.06);
+  --sombra-hoja: 0 1px 2px rgba(22, 24, 29, 0.06);
   --curva: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* La flecha de una lista desplegable (chevron-down de lucide). El trazo repite
      --texto-3, porque un SVG dentro de una URL no lee las propiedades de la página. */
-  --icono-desplegar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --icono-desplegar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23646a76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --rapido: 150ms;
 }
 
@@ -79,7 +92,7 @@ body {
   margin: 0;
   font: 400 var(--letra-base) var(--sans);
   color: var(--texto);
-  background: var(--fondo);
+  background: var(--escritorio);
 }
 
 ::selection {
@@ -96,6 +109,13 @@ h2,
 h3,
 p {
   margin: 0;
+}
+
+/* Los títulos son de la hoja: van en la letra del papel. */
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 500;
 }
 
 a {

@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Public_Sans, Source_Serif_4 } from "next/font/google";
 
 import "./globals.css";
 
-const sans = IBM_Plex_Sans({
+const sans = Public_Sans({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--fuente-sans",
 });
 
-// La monoespaciada solo aparece en claves y números de comprobante: no se precarga.
+// La de los títulos, el membrete y las cifras grandes: la letra del papel.
+const serif = Source_Serif_4({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--fuente-serif",
+});
+
+// La monoespaciada solo aparece en los números partidos en sus partes: no se precarga.
 const mono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
@@ -25,7 +32,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${sans.variable} ${mono.variable}`}>
+    <html
+      lang="es"
+      className={`${sans.variable} ${serif.variable} ${mono.variable}`}
+    >
       <body>{children}</body>
     </html>
   );

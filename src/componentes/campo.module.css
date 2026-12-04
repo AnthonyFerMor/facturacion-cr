@@ -15,7 +15,7 @@
   min-width: 0;
   border: 1px solid var(--borde-campo);
   border-radius: var(--radio-control);
-  background: var(--tarjeta);
+  background: var(--hoja);
   transition: border-color var(--rapido) var(--curva);
 }
 

@@ -55,8 +55,14 @@ export async function entrar(pagina: Page, correo: string) {
   await pagina.goto(
     enlace.replaceAll("&amp;", "&").replace(SITIO_DE_SUPABASE, ""),
   );
+  // La barra muestra la cuenta de la sesión.
   await expect(
-    pagina.getByText(`Sesión iniciada como ${correo}`),
+    pagina.getByRole("banner").getByText(correo, { exact: true }),
+  ).toBeVisible();
+  // El inicio llega por partes: la barra primero y el contenido, con su título,
+  // después. Sin esperarlo, axe revisaría la pantalla de «Cargando su archivo…».
+  await expect(
+    pagina.getByRole("main").getByRole("heading", { level: 1 }),
   ).toBeVisible();
 }
 
