@@ -30,9 +30,12 @@ src/
   servidor/     acciones del servidor, procesador de trabajos, cifrado, correo y PDF
 supabase/
   migrations/   esquema, políticas RLS y funciones
+  templates/    el correo del enlace de entrada
   tests/        pruebas de base de datos con pgTAP
   seed.sql      datos inventados para desarrollo
-pruebas/        integración y recorridos con Playwright
+integracion/    pruebas de la cola de trabajos contra Supabase local, con Vitest
+pruebas/        recorridos con Playwright y la API pública de Hacienda simulada
+scripts/        npm run setup (levanta Supabase local y escribe .env.local) y npm run trabajos (cron local)
 ```
 
 `dominio/` no importa Next.js, Supabase ni el SDK. Se prueba con Vitest, sin red ni base de datos.
