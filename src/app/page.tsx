@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { Aviso } from "@/componentes/aviso";
 import { EnlaceBoton } from "@/componentes/boton";
 import { Estado } from "@/componentes/estado";
 import { Membrete } from "@/componentes/membrete";
@@ -39,7 +40,7 @@ async function Archivo() {
   }
 
   // Las políticas RLS dejan ver solo lo propio: no hace falta filtrar.
-  const [{ data: emisor }, clientes, servicios] = await Promise.all([
+  const [consultaDelEmisor, clientes, servicios] = await Promise.all([
     supabase
       .from("emisores")
       .select(
@@ -49,6 +50,18 @@ async function Archivo() {
     supabase.from("clientes").select("id", { count: "exact", head: true }),
     supabase.from("servicios").select("id", { count: "exact", head: true }),
   ]);
+  // Sin esto, un error se vería como un archivo vacío: sin emisor y sin cifras.
+  if (consultaDelEmisor.error || clientes.error || servicios.error) {
+    return (
+      <div className={estilos.archivo}>
+        <h1 className={estilos.titulo}>Inicio</h1>
+        <Aviso>
+          No se pudo cargar su archivo. Recargue la página en un momento.
+        </Aviso>
+      </div>
+    );
+  }
+  const emisor = consultaDelEmisor.data;
 
   return (
     <div className={estilos.archivo}>
