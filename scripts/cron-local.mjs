@@ -3,10 +3,18 @@
 // llega a la app, que corre afuera.
 // Uso: npm run trabajos [dirección de la app]
 
+import { existsSync } from "node:fs";
+
 const DIRECCION_POR_DEFECTO = "http://localhost:3000";
 const PAUSA_MS = 5_000;
+const ARCHIVO_ENV = ".env.local";
 
-process.loadEnvFile(".env.local");
+// Sin el archivo, process.loadEnvFile lanza ENOENT y Node muestra su traza.
+if (!existsSync(ARCHIVO_ENV)) {
+  console.error(`Falta ${ARCHIVO_ENV}. Lo escribe "npm run setup".`);
+  process.exit(1);
+}
+process.loadEnvFile(ARCHIVO_ENV);
 const secreto = process.env.SECRETO_TRABAJOS;
 if (!secreto) {
   console.error(
