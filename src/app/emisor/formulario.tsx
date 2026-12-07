@@ -43,6 +43,43 @@ function erroresDelFormulario(datos: FormData) {
   return revision.ok ? null : revision.errores;
 }
 
+/** Una respuesta de Hacienda junto con la identificación que la pidió. */
+export type Respuesta = {
+  tipo: string;
+  numero: string;
+  consulta: ConsultaDeActividades;
+};
+
+/**
+ * La consulta de la respuesta, si es de la identificación escrita. Hacienda puede
+ * tardar segundos: si en ese rato cambió el tipo o el número, la respuesta es de
+ * otra identificación y sus actividades no valen para esta.
+ */
+function consultaVigente(
+  respuesta: Respuesta | null,
+  valores: ValoresDelEmisor,
+): ConsultaDeActividades | null {
+  return respuesta?.tipo === valores.tipo_identificacion &&
+    respuesta.numero === valores.numero_identificacion.trim()
+    ? respuesta.consulta
+    : null;
+}
+
+/**
+ * Los valores con el nombre que devolvió Hacienda como punto de partida, si
+ * «Nombre» está vacío y la respuesta es de la identificación escrita.
+ */
+export function conElNombreDeHacienda(
+  valores: ValoresDelEmisor,
+  respuesta: Respuesta,
+): ValoresDelEmisor {
+  const consulta = consultaVigente(respuesta, valores);
+  if (!consulta?.ok || valores.nombre) {
+    return valores;
+  }
+  return { ...valores, nombre: consulta.nombre };
+}
+
 export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
   const [estado, enviar, guardando] = useActionState(guardarEmisor, SIN_ENVIAR);
   const formulario = useFormulario({
@@ -50,13 +87,12 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
     revisar: erroresDelFormulario,
     erroresDelServidor: estado.errores,
   });
-  const [consulta, setConsulta] = useState<ConsultaDeActividades | null>(null);
+  const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
   const [consultando, iniciarConsulta] = useTransition();
   const idVista = useId();
 
   const { valores, errorDe, respuestaVigente } = formulario;
   const tipo = tipoDeIdentificacion(valores.tipo_identificacion);
-  const actividades = consulta?.ok ? consulta.actividades : [];
 
   function cambiar(campo: CampoDelEmisor, valor: string) {
     if (campo === "tipo_identificacion") {
@@ -64,10 +100,6 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
       formulario.cambiar(campo, valor, "numero_identificacion");
     } else {
       formulario.cambiar(campo, valor);
-    }
-    // Las actividades son de la identificación consultada: si cambia, ya no valen.
-    if (campo === "tipo_identificacion" || campo === "numero_identificacion") {
-      setConsulta(null);
     }
   }
 
@@ -78,20 +110,15 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
       formulario.marcarError("numero_identificacion", error);
       return;
     }
+    const pedida = { tipo: valores.tipo_identificacion, numero };
     iniciarConsulta(async () => {
-      const resultado = await buscarActividades(
-        valores.tipo_identificacion,
-        numero,
+      const consulta = await buscarActividades(pedida.tipo, pedida.numero);
+      const nueva = { ...pedida, consulta };
+      setRespuesta(nueva);
+      // Se compara con lo escrito cuando llega la respuesta, no al pedirla.
+      formulario.ponerValores((actuales) =>
+        conElNombreDeHacienda(actuales, nueva),
       );
-      setConsulta(resultado);
-      if (resultado.ok) {
-        // El nombre de Hacienda sirve de punto de partida si todavía no hay uno.
-        formulario.ponerValores((actuales) =>
-          actuales.nombre
-            ? actuales
-            : { ...actuales, nombre: resultado.nombre },
-        );
-      }
     });
   }
 
@@ -132,7 +159,10 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
                 {consultando ? "Consultando…" : "Consultar en Hacienda"}
               </Boton>
               <div aria-live="polite">
-                <ResultadoDeLaConsulta consulta={consulta} />
+                <ResultadoDeLaConsulta
+                  respuesta={respuesta}
+                  valores={valores}
+                />
               </div>
             </div>
           </div>
@@ -166,21 +196,9 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
         <fieldset className={forma.grupo}>
           <legend className={forma.leyenda}>Actividad económica</legend>
           <div className={forma.campos}>
-            {/* Las actividades que devolvió Hacienda. Elegir una llena el código. */}
-            <Opciones
-              etiqueta="Actividades inscritas en Hacienda"
-              opciones={actividades.map((actividad) => ({
-                valor: actividad.codigo,
-                codigo: actividad.codigo,
-                descripcion: actividad.descripcion,
-                nota:
-                  actividad.codigo === valores.actividad_economica
-                    ? "Elegida"
-                    : actividad.principal
-                      ? "Principal"
-                      : "Secundaria",
-              }))}
-              elegida={valores.actividad_economica}
+            <ActividadesDeHacienda
+              respuesta={respuesta}
+              valores={valores}
               alElegir={(codigo) => cambiar("actividad_economica", codigo)}
             />
             <Campo
@@ -269,11 +287,52 @@ function datosDelMembrete(valores: ValoresDelEmisor) {
   ];
 }
 
-function ResultadoDeLaConsulta({
-  consulta,
+/**
+ * Las actividades que devolvió Hacienda para la identificación escrita. Elegir
+ * una llena el código.
+ */
+export function ActividadesDeHacienda({
+  respuesta,
+  valores,
+  alElegir,
 }: {
-  consulta: ConsultaDeActividades | null;
+  /** La última respuesta que llegó, de esta identificación o de otra. */
+  respuesta: Respuesta | null;
+  valores: ValoresDelEmisor;
+  alElegir: (codigo: string) => void;
 }) {
+  const consulta = consultaVigente(respuesta, valores);
+  const actividades = consulta?.ok ? consulta.actividades : [];
+  return (
+    <Opciones
+      etiqueta="Actividades inscritas en Hacienda"
+      opciones={actividades.map((actividad) => ({
+        valor: actividad.codigo,
+        codigo: actividad.codigo,
+        descripcion: actividad.descripcion,
+        nota:
+          actividad.codigo === valores.actividad_economica
+            ? "Elegida"
+            : actividad.principal
+              ? "Principal"
+              : "Secundaria",
+      }))}
+      elegida={valores.actividad_economica}
+      alElegir={alElegir}
+    />
+  );
+}
+
+/** El mensaje de la consulta, si la respuesta es de la identificación escrita. */
+export function ResultadoDeLaConsulta({
+  respuesta,
+  valores,
+}: {
+  /** La última respuesta que llegó, de esta identificación o de otra. */
+  respuesta: Respuesta | null;
+  valores: ValoresDelEmisor;
+}) {
+  const consulta = consultaVigente(respuesta, valores);
   if (!consulta) {
     return null;
   }
