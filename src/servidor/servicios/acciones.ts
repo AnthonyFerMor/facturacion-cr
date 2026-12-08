@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { esCabysDeServicio } from "@/dominio/cabys";
+import { esCabysDeBien, esCabysDeServicio } from "@/dominio/cabys";
 import { buscarEnCabys, type CodigoCabys } from "@/hacienda/api-publica";
 
 import { esId } from "../formulario";
@@ -104,9 +104,12 @@ export async function buscarCabys(texto: string): Promise<BusquedaDeServicios> {
   await clienteConSesion();
   const consulta = texto.trim();
   // Sin estos límites, la acción serviría para mandarle cualquier texto a la API.
+  // Un código de bien tampoco se le pide: no se puede guardar en un servicio, y
+  // cada consulta cuenta para el límite que bloquea la IP.
   if (
     consulta.length < LARGO_MINIMO_DE_BUSQUEDA ||
-    consulta.length > LARGO_MAXIMO_DE_BUSQUEDA
+    consulta.length > LARGO_MAXIMO_DE_BUSQUEDA ||
+    esCabysDeBien(consulta)
   ) {
     return { ok: true, resultados: [], total: 0 };
   }

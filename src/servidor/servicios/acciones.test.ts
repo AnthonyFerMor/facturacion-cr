@@ -93,6 +93,27 @@ describe("buscarCabys", () => {
     },
   );
 
+  // Desde el primer dígito se sabe que un código de bien no se puede guardar en un
+  // servicio: pedirlo gastaría una consulta del límite de Hacienda.
+  it.each([0, 1, 2, 3, 4])(
+    "con los 13 dígitos de un código que empieza con %i no busca en Hacienda",
+    async (digito) => {
+      const deBien = codigo(digito, 1).codigo;
+
+      expect(await buscarCabys(` ${deBien} `)).toEqual(SIN_RESULTADOS);
+      expect(dobles.buscarEnCabys).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["los 13 dígitos de un servicio", "8313100000100"],
+    ["palabras que empiezan con un dígito de bien", "4 horas de soporte"],
+  ])("con %s busca en Hacienda", async (_caso, texto) => {
+    await buscarCabys(texto);
+
+    expect(dobles.buscarEnCabys).toHaveBeenCalledExactlyOnceWith(texto);
+  });
+
   // Los códigos de bienes no se pueden guardar en un servicio (decisión 0013).
   it("deja fuera los códigos de bienes, los que empiezan con 0 a 4", async () => {
     const porPrimerDigito = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digito) =>
