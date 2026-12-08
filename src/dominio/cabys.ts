@@ -14,3 +14,8 @@ const PRIMER_DIGITO_DE_SERVICIO = /^[5-9]/;
 export function esCabysDeServicio(codigo: string): boolean {
   return PATRON_CABYS.test(codigo) && PRIMER_DIGITO_DE_SERVICIO.test(codigo);
 }
+
+/** Dice si un código CAByS es de un bien. */
+export function esCabysDeBien(codigo: string): boolean {
+  return PATRON_CABYS.test(codigo) && !PRIMER_DIGITO_DE_SERVICIO.test(codigo);
+}
