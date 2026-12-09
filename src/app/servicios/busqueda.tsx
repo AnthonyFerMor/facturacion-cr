@@ -4,12 +4,16 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Campo } from "@/componentes/campo";
 import { Opciones } from "@/componentes/opciones";
+import { esCabysDeBien, PATRON_CABYS } from "@/dominio/cabys";
 import type { CodigoCabys } from "@/hacienda/api-publica";
 import {
   buscarCabys,
   type BusquedaDeServicios,
 } from "@/servidor/servicios/acciones";
-import { LARGO_MINIMO_DE_BUSQUEDA } from "@/servidor/servicios/esquema";
+import {
+  CODIGO_DE_BIEN,
+  LARGO_MINIMO_DE_BUSQUEDA,
+} from "@/servidor/servicios/esquema";
 
 import estilos from "./servicios.module.css";
 
@@ -17,7 +21,8 @@ import estilos from "./servicios.module.css";
 // bloquea la IP diez minutos si recibe demasiadas consultas.
 const ESPERA_ANTES_DE_BUSCAR_MS = 400;
 
-type Respuesta = { consulta: string; busqueda: BusquedaDeServicios };
+/** Una respuesta de Hacienda junto con la consulta que la pidió. */
+export type Respuesta = { consulta: string; busqueda: BusquedaDeServicios };
 
 /**
  * Busca en el catálogo CAByS mientras se escribe. Elegir un resultado llena el
@@ -38,7 +43,8 @@ export function BusquedaDeCabys({
   const ultima = useRef("");
 
   const consulta = texto.trim();
-  const buscable = consulta.length >= LARGO_MINIMO_DE_BUSQUEDA;
+  // Un código de bien no se busca: desde el primer dígito se sabe que no sirve.
+  const buscable = esBuscable(consulta) && !esCabysDeBien(consulta);
 
   useEffect(() => {
     if (!buscable) {
@@ -56,16 +62,6 @@ export function BusquedaDeCabys({
     return () => clearTimeout(espera);
   }, [buscable, consulta]);
 
-  const busqueda = buscable ? respuesta?.busqueda : undefined;
-  const resultados = busqueda?.ok ? busqueda.resultados : [];
-
-  function elegir(codigo: string) {
-    const resultado = resultados.find((opcion) => opcion.codigo === codigo);
-    if (resultado) {
-      alElegir(resultado);
-    }
-  }
-
   return (
     <div className={estilos.busqueda}>
       <Campo
@@ -82,9 +78,54 @@ export function BusquedaDeCabys({
           }
         }}
       />
+      <ResultadosDeCabys
+        consulta={consulta}
+        respuesta={respuesta}
+        buscando={buscando}
+        elegido={elegido}
+        alElegir={alElegir}
+      />
+    </div>
+  );
+}
+
+/**
+ * El mensaje y los resultados de la búsqueda. Una respuesta vale solo para la
+ * consulta que la pidió: mientras el texto escrito sea otro, se espera la suya.
+ */
+export function ResultadosDeCabys({
+  consulta,
+  respuesta,
+  buscando,
+  elegido,
+  alElegir,
+}: {
+  /** El texto escrito, sin espacios a los lados. */
+  consulta: string;
+  /** La última respuesta que llegó, de esta consulta o de otra. */
+  respuesta: Respuesta | null;
+  buscando: boolean;
+  elegido: string;
+  alElegir: (codigo: CodigoCabys) => void;
+}) {
+  const busqueda =
+    respuesta?.consulta === consulta ? respuesta.busqueda : undefined;
+  const resultados = busqueda?.ok ? busqueda.resultados : [];
+
+  function elegir(codigo: string) {
+    const resultado = resultados.find((opcion) => opcion.codigo === codigo);
+    if (resultado) {
+      alElegir(resultado);
+    }
+  }
+
+  return (
+    <>
       <div aria-live="polite">
-        {buscable ? (
-          <p className={estilos.texto}>{mensaje(buscando, busqueda)}</p>
+        {esBuscable(consulta) ? (
+          <p className={estilos.texto}>
+            {mensaje(consulta, buscando, busqueda)}
+          </p>
         ) : null}
       </div>
       <Opciones
@@ -98,14 +139,22 @@ export function BusquedaDeCabys({
         elegida={elegido}
         alElegir={elegir}
       />
-    </div>
+    </>
   );
 }
 
+function esBuscable(consulta: string): boolean {
+  return consulta.length >= LARGO_MINIMO_DE_BUSQUEDA;
+}
+
 function mensaje(
+  consulta: string,
   buscando: boolean,
   busqueda: BusquedaDeServicios | undefined,
 ): string {
+  if (esCabysDeBien(consulta)) {
+    return CODIGO_DE_BIEN;
+  }
   if (buscando || !busqueda) {
     return "Buscando en el catálogo de Hacienda…";
   }
@@ -113,7 +162,9 @@ function mensaje(
     return "Hacienda no respondió. Escriba el código y su descripción a mano.";
   }
   if (busqueda.total === 0) {
-    return "No hay códigos de servicios con esas palabras. Pruebe con otras.";
+    return PATRON_CABYS.test(consulta)
+      ? "Ese código no está en el catálogo de Hacienda. Revise los dígitos."
+      : "No hay códigos de servicios con esas palabras. Pruebe con otras.";
   }
   if (busqueda.total > busqueda.resultados.length) {
     return `Hay ${busqueda.total} códigos de servicios. Se muestran los primeros ${busqueda.resultados.length}: agregue palabras para acotar la búsqueda.`;

@@ -62,14 +62,16 @@ describe("proxy", () => {
     expect(respuesta.headers.get("location")).toBe(`${ORIGEN}/entrar`);
   });
 
-  it.each(["/entrar", "/auth/confirmar", "/api/trabajos/procesar"])(
-    "sin sesión deja pasar la ruta pública %s",
-    async (ruta) => {
-      sinSesion();
+  it.each([
+    "/entrar",
+    "/auth/confirmar",
+    "/api/trabajos/procesar",
+    "/robots.txt",
+  ])("sin sesión deja pasar la ruta pública %s", async (ruta) => {
+    sinSesion();
 
-      expect(pasa(await proxy(solicitud(ruta)))).toBe(true);
-    },
-  );
+    expect(pasa(await proxy(solicitud(ruta)))).toBe(true);
+  });
 
   // Si la comparación fuera por prefijo, estas rutas pasarían sin sesión.
   it.each(["/entrar-x", "/api/trabajos/procesar/otro"])(

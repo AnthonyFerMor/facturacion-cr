@@ -34,6 +34,10 @@ export const LARGO_MINIMO_DE_BUSQUEDA = 3;
 /** Un texto más largo no es la descripción de un servicio: no se le manda a Hacienda. */
 export const LARGO_MAXIMO_DE_BUSQUEDA = 100;
 
+/** Lo que se dice cuando el código CAByS es de un bien. */
+export const CODIGO_DE_BIEN =
+  "Ese código es de un bien. Los de servicios empiezan con 5, 6, 7, 8 o 9";
+
 /** El detalle de una línea, según el campo Detalle del XSD 4.4. */
 export const LARGO_MAXIMO_DEL_DETALLE = 200;
 
@@ -49,10 +53,7 @@ const esquemaServicio = z.object({
     .string()
     .min(1, "Elija un código en la búsqueda o escríbalo")
     .regex(PATRON_CABYS, "El código CAByS lleva 13 dígitos")
-    .refine(
-      esCabysDeServicio,
-      "Ese código es de un bien. Los de servicios empiezan con 5, 6, 7, 8 o 9",
-    ),
+    .refine(esCabysDeServicio, CODIGO_DE_BIEN),
   descripcion_cabys: z
     .string()
     .min(3, "Escriba la descripción del código, de 3 caracteres o más")

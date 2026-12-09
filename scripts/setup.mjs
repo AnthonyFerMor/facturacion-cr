@@ -65,6 +65,11 @@ escribirVariables({
   // El secreto del procesador de trabajos se inventa una vez y se conserva.
   SECRETO_TRABAJOS:
     variableGuardada("SECRETO_TRABAJOS") ?? randomBytes(32).toString("hex"),
+  // La llave maestra del cifrado de credenciales, también una sola vez: si cambiara en
+  // cada setup, lo que ya está cifrado en la base local dejaría de descifrarse.
+  LLAVE_MAESTRA_V1:
+    variableGuardada("LLAVE_MAESTRA_V1") ?? randomBytes(32).toString("base64"),
+  LLAVE_MAESTRA_ACTUAL: variableGuardada("LLAVE_MAESTRA_ACTUAL") ?? "1",
 });
 
 console.log(`
