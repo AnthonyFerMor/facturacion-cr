@@ -4,10 +4,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import { SUPABASE_LLAVE_PUBLICA, SUPABASE_URL } from "@/servidor/entorno";
 
 // El procesador de trabajos no tiene sesión: lo llama pg_cron y pide su propio secreto.
+// robots.txt lo leen los buscadores, que nunca tienen sesión.
 const RUTAS_SIN_SESION = [
   "/entrar",
   "/auth/confirmar",
   "/api/trabajos/procesar",
+  "/robots.txt",
 ];
 
 /**
