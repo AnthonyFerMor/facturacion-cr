@@ -5,7 +5,8 @@ import { entrar } from "./apoyo";
 // Los valores van escritos acá y no se leen de next.config.ts: si alguien quita uno
 // de la configuración, la prueba tiene que fallar.
 const ENCABEZADOS_ESPERADOS = {
-  "content-security-policy": "frame-ancestors 'none'",
+  "content-security-policy":
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
   "x-frame-options": "DENY",
   "x-content-type-options": "nosniff",
 };
@@ -46,4 +47,40 @@ test("una pantalla con sesión lleva los mismos encabezados", async ({
     pagina.getByRole("banner").getByText(correo, { exact: true }),
   ).toBeVisible();
   await revisarEncabezados(respuesta);
+});
+
+test("con la política puesta, se entra, se guarda el emisor y se sale", async ({
+  page: pagina,
+}) => {
+  // Chrome avisa en la consola cada vez que la política bloquea algo.
+  const bloqueos: string[] = [];
+  pagina.on("console", (mensaje) => {
+    if (mensaje.text().includes("Content Security Policy")) {
+      bloqueos.push(mensaje.text());
+    }
+  });
+  // La identificación del emisor no se repite entre emisores: va con la hora para
+  // que el recorrido se pueda repetir sobre la misma base. 9 dígitos sin cero al inicio.
+  const cedula = String(100_000_000 + (Date.now() % 900_000_000));
+
+  await entrar(pagina, `emisor-${cedula}@ejemplo.test`);
+
+  const respuesta = await pagina.goto("/emisor");
+  await revisarEncabezados(respuesta);
+  await pagina
+    .getByRole("textbox", { name: "Número", exact: true })
+    .fill(cedula);
+  await pagina
+    .getByRole("textbox", { name: "Nombre", exact: true })
+    .fill("Recorrido de la política");
+  await pagina
+    .getByRole("textbox", { name: "Código de actividad" })
+    .fill("6201.0");
+  await pagina.getByRole("button", { name: "Guardar emisor" }).click();
+  await expect(pagina.getByText("Emisor guardado")).toBeVisible();
+
+  await pagina.getByRole("button", { name: "Salir" }).click();
+  await expect(pagina).toHaveURL("/entrar");
+
+  expect(bloqueos).toEqual([]);
 });
