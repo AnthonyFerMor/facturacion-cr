@@ -6,6 +6,7 @@ import {
   type ConsultaDeActividades,
 } from "@/hacienda/api-publica";
 
+import { registrarError } from "../registro";
 import { clienteConSesion } from "../supabase/cliente";
 import {
   revisarEmisor,
@@ -55,7 +56,7 @@ export async function guardarEmisor(
     };
   }
 
-  console.error("No se pudo guardar el emisor:", error.code);
+  registrarError("No se pudo guardar el emisor", { codigo: error.code });
   return {
     error: "No se pudo guardar el emisor. Intente de nuevo en un momento.",
   };

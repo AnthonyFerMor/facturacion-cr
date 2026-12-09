@@ -142,6 +142,17 @@ async function Archivo() {
               </span>
             </Link>
           </li>
+          <li>
+            <Link href="/credenciales" className={estilos.fila}>
+              <span className={estilos.texto}>
+                <span className={estilos.nombre}>Credenciales de Hacienda</span>
+                <span className={estilos.nota}>
+                  Con ellas se firman y se envían las facturas
+                </span>
+              </span>
+              <span className={estilos.accion}>Cargar</span>
+            </Link>
+          </li>
         </ul>
       </section>
     </div>

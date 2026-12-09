@@ -1,0 +1,131 @@
+"use client";
+
+import { useActionState } from "react";
+
+import { Aviso } from "@/componentes/aviso";
+import { Boton } from "@/componentes/boton";
+import { Campo } from "@/componentes/campo";
+import forma from "@/componentes/formulario.module.css";
+import { useFormulario } from "@/componentes/use-formulario";
+import {
+  guardarCredenciales,
+  type EstadoDeCredenciales,
+} from "@/servidor/credenciales/acciones";
+import {
+  revisarCredenciales,
+  type CampoDeCredenciales,
+} from "@/servidor/credenciales/esquema";
+
+import estilos from "./credenciales.module.css";
+
+const SIN_ENVIAR: EstadoDeCredenciales = {};
+
+// Nada se llena con datos del servidor: la contraseña, la llave y el PIN solo viajan
+// del navegador al servidor.
+const VACIO: Record<CampoDeCredenciales, string> = {
+  usuario: "",
+  contrasena: "",
+  llave: "",
+  pin: "",
+};
+
+// La misma revisión que hace el servidor, antes de enviar.
+function erroresDelFormulario(datos: FormData) {
+  const revision = revisarCredenciales(datos);
+  return revision.ok ? null : revision.errores;
+}
+
+const formatoDeFecha = new Intl.DateTimeFormat("es-CR", { dateStyle: "long" });
+
+export function FormularioCredenciales() {
+  const [estado, enviar, enviando] = useActionState(
+    guardarCredenciales,
+    SIN_ENVIAR,
+  );
+  const formulario = useFormulario({
+    inicial: VACIO,
+    revisar: erroresDelFormulario,
+    erroresDelServidor: estado.errores,
+  });
+  const { valores, cambiar, errorDe, respuestaVigente } = formulario;
+
+  return (
+    <form
+      action={enviar}
+      onSubmit={formulario.alEnviar}
+      noValidate
+      className={forma.formulario}
+    >
+      <fieldset className={forma.grupo}>
+        <legend className={forma.leyenda}>Usuario de Hacienda</legend>
+        <div className={forma.campos}>
+          <Campo
+            name="usuario"
+            etiqueta="Usuario"
+            autoComplete="off"
+            spellCheck={false}
+            ayuda="Se pide en la oficina virtual de TRIBU-CR"
+            value={valores.usuario}
+            onChange={(evento) => cambiar("usuario", evento.target.value)}
+            error={errorDe("usuario")}
+          />
+          {/* Es la contraseña de Hacienda, no la de esta app: el navegador no la guarda. */}
+          <Campo
+            name="contrasena"
+            etiqueta="Contraseña"
+            type="password"
+            autoComplete="off"
+            value={valores.contrasena}
+            onChange={(evento) => cambiar("contrasena", evento.target.value)}
+            error={errorDe("contrasena")}
+          />
+        </div>
+      </fieldset>
+
+      <fieldset className={forma.grupo}>
+        <legend className={forma.leyenda}>Llave criptográfica</legend>
+        <div className={forma.campos}>
+          <Campo
+            name="llave"
+            etiqueta="Archivo de la llave"
+            type="file"
+            accept=".p12,application/x-pkcs12"
+            className={estilos.archivo}
+            ayuda="El archivo .p12 que descargó de Hacienda"
+            onChange={(evento) =>
+              cambiar("llave", evento.target.files?.[0]?.name ?? "")
+            }
+            error={errorDe("llave")}
+          />
+          <Campo
+            name="pin"
+            etiqueta="PIN"
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={4}
+            ayuda="Los 4 dígitos que eligió al descargar la llave"
+            value={valores.pin}
+            onChange={(evento) => cambiar("pin", evento.target.value)}
+            error={errorDe("pin")}
+          />
+        </div>
+      </fieldset>
+
+      <div className={forma.pie}>
+        <Boton type="submit" variante="principal" disabled={enviando}>
+          {enviando ? "Guardando…" : "Guardar credenciales"}
+        </Boton>
+        <div role="status">
+          {estado.guardada && respuestaVigente ? (
+            <p className={estilos.guardada}>
+              Credenciales guardadas. El certificado vence el{" "}
+              {formatoDeFecha.format(new Date(estado.guardada.venceEn))}.
+            </p>
+          ) : null}
+        </div>
+      </div>
+      {estado.error && respuestaVigente ? <Aviso>{estado.error}</Aviso> : null}
+    </form>
+  );
+}

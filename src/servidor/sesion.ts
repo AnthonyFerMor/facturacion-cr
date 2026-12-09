@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { registrarError } from "./registro";
 import { crearClienteSupabase } from "./supabase/cliente";
 
 export type EstadoEntrar =
@@ -51,10 +52,9 @@ export async function pedirEnlace(
     };
   }
 
-  console.error(
-    "No se pudo enviar el enlace de entrada:",
-    codigo || error.name,
-  );
+  registrarError("No se pudo enviar el enlace de entrada", {
+    codigo: codigo || error.name,
+  });
   return {
     paso: "formulario",
     correo: correo.data,

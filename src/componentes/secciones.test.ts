@@ -18,6 +18,11 @@ describe("seccionDe", () => {
     );
   });
 
+  it("marca Emisor en las credenciales de Hacienda, que son del emisor", () => {
+    expect(seccionDe("/credenciales")).toBe("/emisor");
+    expect(seccionDe("/credenciales-viejas")).toBeUndefined();
+  });
+
   it("deja el inicio solo para la raíz", () => {
     expect(seccionDe("/")).toBe("/");
     expect(seccionDe("/emisor")).not.toBe("/");
