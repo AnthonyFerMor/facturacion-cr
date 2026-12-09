@@ -55,6 +55,15 @@ Hacen falta las sesiones de las dos CLIs (`npx supabase login` y `npx vercel@lat
 
    Desde el minuto siguiente, `net._http_response` muestra la respuesta del procesador: 200 y el resumen. Si `SECRETO_TRABAJOS` no coincide con el de Vault, 401.
 
+8. Antes de cargar credenciales de Hacienda, la llave maestra del cifrado ([decisión 0005](decisiones/0005-credenciales-cifradas.md)):
+
+   ```bash
+   npx vercel@latest env add LLAVE_MAESTRA_V1 production --sensitive
+   npx vercel@latest env add LLAVE_MAESTRA_ACTUAL production
+   ```
+
+   La llave es `openssl rand -base64 32` y la versión actual, `1`. Guardar una copia de la llave fuera de Vercel: si se pierde, cada emisor tiene que volver a cargar sus credenciales. Para cambiarla se agrega `LLAVE_MAESTRA_V2`, `LLAVE_MAESTRA_ACTUAL` pasa a `2` y se vuelve a desplegar; la V1 se queda mientras haya datos cifrados con ella.
+
 ## Cada despliegue
 
 Desde `main` al día y sin cambios pendientes, porque la CLI de Vercel sube la carpeta como está:

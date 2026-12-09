@@ -32,3 +32,44 @@ export function llaveDeServicio(): string {
 export function secretoDeTrabajos(): string {
   return requerida("SECRETO_TRABAJOS", process.env.SECRETO_TRABAJOS);
 }
+
+// Las llaves maestras del cifrado de credenciales (decisión 0005). Hay una variable
+// por versión (LLAVE_MAESTRA_V1, LLAVE_MAESTRA_V2...) con 32 bytes en base64, y
+// LLAVE_MAESTRA_ACTUAL dice con cuál se cifra lo nuevo. Una versión vieja se queda
+// mientras haya datos cifrados con ella. Los mensajes nombran la variable, nunca su valor.
+
+const BYTES_DE_LLAVE_MAESTRA = 32;
+const NUMERO_DE_VERSION = /^[1-9]\d*$/;
+
+/** La versión de la llave maestra con la que se cifra lo nuevo. */
+export function versionDeLlaveActual(): number {
+  const nombre = "LLAVE_MAESTRA_ACTUAL";
+  const valor = requerida(nombre, process.env[nombre]);
+  if (!NUMERO_DE_VERSION.test(valor)) {
+    throw new Error(
+      `La variable de entorno ${nombre} tiene que ser un número de versión, como 1.`,
+    );
+  }
+  return Number(valor);
+}
+
+/** La llave maestra de una versión, o undefined si esa versión no tiene variable. */
+export function llaveMaestra(version: number): Buffer | undefined {
+  const nombre = `LLAVE_MAESTRA_V${version}`;
+  const valor = process.env[nombre];
+  if (!valor) {
+    return undefined;
+  }
+  const llave = Buffer.from(valor, "base64");
+  // Node ignora los caracteres que no son base64: volver a codificarla descarta un
+  // valor pegado con espacios o cortado.
+  if (
+    llave.length !== BYTES_DE_LLAVE_MAESTRA ||
+    llave.toString("base64") !== valor
+  ) {
+    throw new Error(
+      `La variable de entorno ${nombre} tiene que tener ${BYTES_DE_LLAVE_MAESTRA} bytes en base64, como los que da "openssl rand -base64 32".`,
+    );
+  }
+  return llave;
+}
