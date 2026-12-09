@@ -4,11 +4,12 @@ import { revisarLlave, type MotivoDeLlaveInvalida } from "@/hacienda/llave";
 
 import { registrarError } from "../registro";
 import { clienteConSesion } from "../supabase/cliente";
+import { esAmbiente, guardarCifradas } from "./cifradas";
 import { revisarCredenciales, type ErroresDeCredenciales } from "./esquema";
 
 export type EstadoDeCredenciales = {
-  /** La llave se abrió con su PIN. Lleva el vencimiento del certificado, en ISO 8601. */
-  revisada?: { venceEn: string };
+  /** Se guardaron cifradas. Lleva el vencimiento del certificado, en ISO 8601. */
+  guardada?: { venceEn: string };
   /** Errores que van junto a su campo. */
   errores?: ErroresDeCredenciales;
   /** Un error que no es de ningún campo. */
@@ -32,9 +33,13 @@ const ERRORES_DE_LA_LLAVE: Record<
   },
 };
 
+const NO_SE_GUARDARON = {
+  error: "No se pudieron guardar las credenciales. Intente de nuevo.",
+};
+
 /**
- * Revisa las credenciales de Hacienda del emisor del usuario. La llave y el PIN se
- * abren solo acá y no vuelven al navegador.
+ * Revisa las credenciales de Hacienda del emisor del usuario y las guarda cifradas.
+ * La llave y el PIN se abren solo acá y no vuelven al navegador.
  */
 export async function guardarCredenciales(
   _anterior: EstadoDeCredenciales,
@@ -48,30 +53,57 @@ export async function guardarCredenciales(
     return { errores: revision.errores };
   }
 
-  // El emisor sale de la sesión, nunca del formulario: RLS solo deja ver el propio.
+  // Esta lectura es la comprobación de que el emisor es del usuario: el emisor sale
+  // de la sesión, nunca del formulario, y RLS solo deja ver el propio.
   const { data: emisor, error } = await supabase
     .from("emisores")
-    .select("id")
+    .select("id, ambiente")
     .maybeSingle();
   if (error) {
     registrarError("No se pudo leer el emisor", { codigo: error.code });
-    return {
-      error: "No se pudieron revisar las credenciales. Intente de nuevo.",
-    };
+    return NO_SE_GUARDARON;
   }
   if (!emisor) {
     return {
       error: "Antes de cargar las credenciales, complete los datos del emisor.",
     };
   }
+  if (!esAmbiente(emisor.ambiente)) {
+    registrarError("El emisor tiene un ambiente desconocido");
+    return NO_SE_GUARDARON;
+  }
 
-  const { llave, pin } = revision.credenciales;
-  const resultado = await revisarLlave(
-    Buffer.from(await llave.arrayBuffer()),
-    pin,
-  );
+  const { usuario, contrasena, llave, pin } = revision.credenciales;
+  const archivo = Buffer.from(await llave.arrayBuffer());
+  const resultado = await revisarLlave(archivo, pin);
   if (!resultado.ok) {
     return { errores: ERRORES_DE_LA_LLAVE[resultado.motivo] };
   }
-  return { revisada: { venceEn: resultado.venceEn.toISOString() } };
+
+  try {
+    const guardado = await guardarCifradas(
+      { id: emisor.id, ambiente: emisor.ambiente },
+      {
+        usuario,
+        contrasena,
+        llave: archivo,
+        pin,
+        certificadoVenceEn: resultado.venceEn,
+      },
+    );
+    if (!guardado.ok) {
+      registrarError("No se pudieron guardar las credenciales", {
+        codigo: guardado.codigo,
+      });
+      return NO_SE_GUARDARON;
+    }
+  } catch {
+    // Lanza solo si falta configuración del servidor: la llave maestra o la llave de
+    // servicio. El registro guarda un texto fijo y no el mensaje del error.
+    registrarError("No se pudieron cifrar ni guardar las credenciales", {
+      codigo: "configuracion",
+    });
+    return NO_SE_GUARDARON;
+  }
+  return { guardada: { venceEn: resultado.venceEn.toISOString() } };
 }

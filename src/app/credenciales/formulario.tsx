@@ -114,13 +114,13 @@ export function FormularioCredenciales() {
 
       <div className={forma.pie}>
         <Boton type="submit" variante="principal" disabled={enviando}>
-          {enviando ? "Revisando…" : "Guardar credenciales"}
+          {enviando ? "Guardando…" : "Guardar credenciales"}
         </Boton>
         <div role="status">
-          {estado.revisada && respuestaVigente ? (
-            <p className={estilos.revisada}>
-              La llave se abrió con su PIN. El certificado vence el{" "}
-              {formatoDeFecha.format(new Date(estado.revisada.venceEn))}.
+          {estado.guardada && respuestaVigente ? (
+            <p className={estilos.guardada}>
+              Credenciales guardadas. El certificado vence el{" "}
+              {formatoDeFecha.format(new Date(estado.guardada.venceEn))}.
             </p>
           ) : null}
         </div>

@@ -4,10 +4,16 @@ import { generarLlaveDePrueba } from "../scripts/generar-llave.mjs";
 import { entrar, revisarAxe } from "./apoyo";
 
 // La carga de credenciales con una llave generada en el momento: con un PIN
-// equivocado se rechaza sin detalles internos, y con el suyo se abre.
+// equivocado se rechaza sin detalles internos, y con el suyo se guarda cifrada.
+// Para mirar la base, la prueba usa la llave de servicio y la llave maestra de
+// .env.local, las mismas que usa la app. Los módulos del servidor se importan
+// adentro de la prueba: entorno.ts lee las variables al cargarse, y un import de
+// arriba se cargaría antes que loadEnvFile.
+process.loadEnvFile(".env.local");
 const PIN = "4821";
+const TEXTO_CIFRADO = /^v\d+\.[\w-]{16}\.[\w-]{22}\.[\w-]+$/;
 
-test("la llave de prueba se rechaza con otro PIN y se abre con el suyo", async ({
+test("la llave de prueba se rechaza con otro PIN y se guarda cifrada con el suyo", async ({
   page: pagina,
 }) => {
   const llave = {
@@ -48,7 +54,7 @@ test("la llave de prueba se rechaza con otro PIN y se abre con el suyo", async (
     ).toBeVisible();
   });
 
-  await test.step("con su PIN, se abre y dice cuándo vence", async () => {
+  await test.step("con su PIN, se guarda y dice cuándo vence", async () => {
     // Al enviar, el navegador vacía el campo de archivo.
     await archivo.setInputFiles(llave);
     await pin.fill(PIN);
@@ -58,12 +64,41 @@ test("la llave de prueba se rechaza con otro PIN y se abre con el suyo", async (
     );
     await guardar.click();
     await expect(
-      pagina.getByText("La llave se abrió con su PIN. El certificado vence el"),
+      pagina.getByText("Credenciales guardadas. El certificado vence el"),
     ).toBeVisible();
     // Lo que contestó el servidor no trae de vuelta el PIN ni la contraseña.
     const cuerpo = await (await respuesta).text();
     expect(cuerpo).toContain("venceEn");
     expect(cuerpo).not.toContain(PIN);
     expect(cuerpo).not.toContain("contraseña inventada");
+  });
+
+  await test.step("en la base quedan cifradas y la llave vuelve entera", async () => {
+    const { descifrar } = await import("../src/servidor/cifrado");
+    const { crearClienteDeServicio } =
+      await import("../src/servidor/supabase/servicio");
+    const supabase = crearClienteDeServicio();
+    const { data: emisor } = await supabase
+      .from("emisores")
+      .select("id")
+      .eq("correo", "mariana@ejemplo.test")
+      .single();
+    const { data: fila } = await supabase
+      .from("credenciales_hacienda")
+      .select("*")
+      .eq("emisor_id", emisor!.id)
+      .eq("ambiente", "simulado")
+      .single();
+
+    for (const campo of ["usuario", "contrasena", "llave", "pin"] as const) {
+      expect(fila![campo], campo).toMatch(TEXTO_CIFRADO);
+    }
+    expect(
+      descifrar(fila!.llave, {
+        emisor: emisor!.id,
+        ambiente: "simulado",
+        campo: "llave",
+      }),
+    ).toEqual({ ok: true, valor: llave.buffer });
   });
 });
