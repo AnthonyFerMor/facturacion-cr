@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { Aviso } from "@/componentes/aviso";
 import { Boton } from "@/componentes/boton";
@@ -48,6 +48,17 @@ export function FormularioCredenciales() {
     erroresDelServidor: estado.errores,
   });
   const { valores, cambiar, errorDe, respuestaVigente } = formulario;
+
+  // Guardadas, no se vuelven a mostrar: cada respuesta nueva que dice que se
+  // guardaron vacía los campos una vez. Con un error, lo escrito se queda para
+  // corregir solo lo que falló.
+  const [respuestaAtendida, setRespuestaAtendida] = useState(estado);
+  if (estado !== respuestaAtendida) {
+    setRespuestaAtendida(estado);
+    if (estado.guardada) {
+      formulario.ponerValores(VACIO);
+    }
+  }
 
   return (
     <form
