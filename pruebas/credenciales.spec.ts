@@ -21,6 +21,8 @@ test("la llave de prueba se rechaza con otro PIN y se guarda cifrada con el suyo
     mimeType: "application/x-pkcs12",
     buffer: generarLlaveDePrueba({ pin: PIN }),
   };
+  const usuario = pagina.getByLabel("Usuario");
+  const contrasena = pagina.getByLabel("Contraseña");
   const archivo = pagina.getByLabel("Archivo de la llave");
   const pin = pagina.getByLabel("PIN");
   const guardar = pagina.getByRole("button", { name: "Guardar credenciales" });
@@ -44,14 +46,18 @@ test("la llave de prueba se rechaza con otro PIN y se guarda cifrada con el suyo
   });
 
   await test.step("con un PIN equivocado, la llave no se abre", async () => {
-    await pagina.getByLabel("Usuario").fill("cpf-01-0000-0000@ejemplo.test");
-    await pagina.getByLabel("Contraseña").fill("contraseña inventada");
+    await usuario.fill("cpf-01-0000-0000@ejemplo.test");
+    await contrasena.fill("contraseña inventada");
     await archivo.setInputFiles(llave);
     await pin.fill("0000");
     await guardar.click();
     await expect(
       pagina.getByText("El PIN no abre esta llave. Revise el PIN o el archivo"),
     ).toBeVisible();
+    // Con un error, lo escrito se queda para corregir solo lo que falló.
+    await expect(usuario).toHaveValue("cpf-01-0000-0000@ejemplo.test");
+    await expect(contrasena).toHaveValue("contraseña inventada");
+    await expect(pin).toHaveValue("0000");
   });
 
   await test.step("con su PIN, se guarda y dice cuándo vence", async () => {
@@ -63,9 +69,16 @@ test("la llave de prueba se rechaza con otro PIN y se guarda cifrada con el suyo
         r.request().method() === "POST" && r.url().endsWith("/credenciales"),
     );
     await guardar.click();
-    await expect(
-      pagina.getByText("Credenciales guardadas. El certificado vence el"),
-    ).toBeVisible();
+    const guardadas = pagina.getByText(
+      "Credenciales guardadas. El certificado vence el",
+    );
+    await expect(guardadas).toBeVisible();
+    // La pantalla dice que no se vuelven a mostrar: después de guardarlas no
+    // quedan escritas, y el aviso de que se guardaron sigue a la vista.
+    await expect(usuario).toHaveValue("");
+    await expect(contrasena).toHaveValue("");
+    await expect(pin).toHaveValue("");
+    await expect(guardadas).toBeVisible();
     // Lo que contestó el servidor no trae de vuelta el PIN ni la contraseña.
     const cuerpo = await (await respuesta).text();
     expect(cuerpo).toContain("venceEn");
