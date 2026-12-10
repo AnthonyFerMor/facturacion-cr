@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { flushSync } from "react-dom";
 
 type Errores<Campo extends string> = Partial<Record<Campo, string>>;
 
@@ -66,14 +67,38 @@ export function useFormulario<Campo extends string>({
       });
     },
 
-    /** Va en `onSubmit`: frena el envío si la revisión encuentra errores. */
+    /**
+     * Va en `onSubmit`: frena el envío si la revisión encuentra errores y lleva
+     * el foco al primero, como haría el navegador sin `noValidate`.
+     */
     alEnviar(evento: FormEvent<HTMLFormElement>) {
-      const encontrados = revisar(new FormData(evento.currentTarget));
-      setErroresLocales(encontrados);
-      setCambiados(new Set());
+      const formulario = evento.currentTarget;
+      const encontrados = revisar(new FormData(formulario));
+      // Los errores se pintan antes de mover el foco: así el campo ya los tiene
+      // en su descripción cuando el lector de pantalla lo anuncia.
+      flushSync(() => {
+        setErroresLocales(encontrados);
+        setCambiados(new Set());
+      });
       if (encontrados) {
         evento.preventDefault();
+        primerCampoConError(formulario, encontrados)?.focus();
       }
     },
   };
+}
+
+/** El primer control del formulario, en el orden de la pantalla, que tiene un error. */
+function primerCampoConError(
+  formulario: HTMLFormElement,
+  errores: Errores<string>,
+) {
+  return Array.from(formulario.elements).find(
+    (control): control is HTMLElement => {
+      const nombre = control.getAttribute("name");
+      return (
+        control instanceof HTMLElement && nombre !== null && !!errores[nombre]
+      );
+    },
+  );
 }
