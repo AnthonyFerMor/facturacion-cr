@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { type FormEvent, useActionState, useState } from "react";
 
 import { Aviso } from "@/componentes/aviso";
 import { Boton } from "@/componentes/boton";
@@ -60,10 +60,21 @@ export function FormularioCredenciales() {
     }
   }
 
+  // Al mostrar la respuesta, React reinicia el formulario, y eso vacía el archivo
+  // de la llave, el único campo que no se puede controlar. Con un error se
+  // cancela el reinicio para que el archivo siga elegido, como lo escrito en los
+  // otros campos. Si se guardaron, el reinicio sigue y lo vacía.
+  function alReiniciar(evento: FormEvent<HTMLFormElement>) {
+    if (!estado.guardada) {
+      evento.preventDefault();
+    }
+  }
+
   return (
     <form
       action={enviar}
       onSubmit={formulario.alEnviar}
+      onReset={alReiniciar}
       noValidate
       className={forma.formulario}
     >
