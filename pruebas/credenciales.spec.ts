@@ -73,12 +73,12 @@ test("la llave de prueba se rechaza con otro PIN y se guarda cifrada con el suyo
     // Con un error, lo escrito se queda para corregir solo lo que falló.
     await expect(usuario).toHaveValue("cpf-01-0000-0000@ejemplo.test");
     await expect(contrasena).toHaveValue("contraseña inventada");
+    await expect(archivo).toHaveValue(/prueba\.p12$/);
     await expect(pin).toHaveValue("0000");
   });
 
   await test.step("con su PIN, se guarda y dice cuándo vence", async () => {
-    // Al enviar, el navegador vacía el campo de archivo.
-    await archivo.setInputFiles(llave);
+    // Solo se corrige el PIN: la llave elegida antes del error se envía de nuevo.
     await pin.fill(PIN);
     const respuesta = pagina.waitForResponse(
       (r) =>
@@ -93,6 +93,7 @@ test("la llave de prueba se rechaza con otro PIN y se guarda cifrada con el suyo
     // quedan escritas, y el aviso de que se guardaron sigue a la vista.
     await expect(usuario).toHaveValue("");
     await expect(contrasena).toHaveValue("");
+    await expect(archivo).toHaveValue("");
     await expect(pin).toHaveValue("");
     await expect(guardadas).toBeVisible();
     // Lo que contestó el servidor no trae de vuelta el PIN ni la contraseña.
