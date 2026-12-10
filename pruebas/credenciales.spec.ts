@@ -42,7 +42,23 @@ test("la llave de prueba se rechaza con otro PIN y se guarda cifrada con el suyo
       pagina.getByText("Elija el archivo .p12 de la llave"),
     ).toBeVisible();
     await expect(pagina.getByText("El PIN son 4 dígitos")).toBeVisible();
+    // El foco va al primer campo con error, y el lector de pantalla lee el
+    // error junto con el campo: no hay que volver hacia arriba a buscarlo.
+    await expect(usuario).toBeFocused();
+    await expect(usuario).toHaveAccessibleDescription(
+      /Escriba el usuario que le dio Hacienda/,
+    );
     await revisarAxe(pagina);
+  });
+
+  await test.step("sin el archivo, el foco va al campo del archivo", async () => {
+    await usuario.fill("cpf-01-0000-0000@ejemplo.test");
+    await contrasena.fill("contraseña inventada");
+    await guardar.click();
+    await expect(
+      pagina.getByText("Elija el archivo .p12 de la llave"),
+    ).toBeVisible();
+    await expect(archivo).toBeFocused();
   });
 
   await test.step("con un PIN equivocado, la llave no se abre", async () => {
