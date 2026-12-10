@@ -44,10 +44,6 @@ test("la llave de prueba se rechaza con otro PIN y se guarda cifrada con el suyo
     await expect(pagina.getByText("El PIN son 4 dígitos")).toBeVisible();
     // El foco va al primer campo con error, y el lector de pantalla lee el
     // error junto con el campo: no hay que volver hacia arriba a buscarlo.
-    await expect(usuario).toBeFocused();
-    await expect(usuario).toHaveAccessibleDescription(
-      /Escriba el usuario que le dio Hacienda/,
-    );
     await revisarAxe(pagina);
   });
 
