@@ -5,9 +5,12 @@ import PaginaEntrar from "./page";
 
 // /auth/confirmar manda a /entrar?error=enlace cuando el enlace del correo venció
 // o ya se usó. Sin el aviso, la persona vuelve a la pantalla de entrada sin saber
-// por qué no entró.
+// por qué no entró. Con error=sin-comprobar el enlace puede seguir sirviendo: decir
+// que venció sería falso.
 
 const AVISO = "Ese enlace venció o ya se usó. Pida uno nuevo.";
+const AVISO_SIN_COMPROBAR =
+  "No se pudo comprobar el enlace. Vuelva a abrirlo en un momento.";
 
 // pedirEnlace habla con Supabase; acá solo importa lo que la pantalla muestra al abrir.
 vi.mock("@/servidor/sesion", () => ({ pedirEnlace: vi.fn() }));
@@ -36,6 +39,12 @@ describe("pantalla de entrar", () => {
     const html = await renderizarEntrar({ error: "enlace" });
 
     expect(alertas(html)).toEqual([AVISO]);
+  });
+
+  it("con error=sin-comprobar, pide volver a abrir el enlace", async () => {
+    const html = await renderizarEntrar({ error: "sin-comprobar" });
+
+    expect(alertas(html)).toEqual([AVISO_SIN_COMPROBAR]);
   });
 
   it("sin el parámetro, no muestra el aviso", async () => {
