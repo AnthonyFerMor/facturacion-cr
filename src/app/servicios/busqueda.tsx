@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Campo } from "@/componentes/campo";
 import { Opciones } from "@/componentes/opciones";
+import { sinRespuesta } from "@/componentes/sin-respuesta";
 import { esCabysDeBien, PATRON_CABYS } from "@/dominio/cabys";
 import type { CodigoCabys } from "@/hacienda/api-publica";
 import {
@@ -53,7 +54,7 @@ export function BusquedaDeCabys({
     const espera = setTimeout(() => {
       ultima.current = consulta;
       iniciarBusqueda(async () => {
-        const busqueda = await buscarCabys(consulta);
+        const busqueda = await buscarCabys(consulta).catch(sinRespuesta);
         if (ultima.current === consulta) {
           setRespuesta({ consulta, busqueda });
         }

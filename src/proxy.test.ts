@@ -32,8 +32,11 @@ function conSesion() {
   });
 }
 
-function solicitud(ruta: string): NextRequest {
-  return new NextRequest(new URL(ruta, ORIGEN));
+function solicitud(
+  ruta: string,
+  opciones?: ConstructorParameters<typeof NextRequest>[1],
+): NextRequest {
+  return new NextRequest(new URL(ruta, ORIGEN), opciones);
 }
 
 /** NextResponse.next() marca así la respuesta que deja seguir a la pantalla. */
@@ -85,6 +88,36 @@ describe("proxy", () => {
       expect(respuesta.headers.get("location")).toBe(`${ORIGEN}/entrar`);
     },
   );
+
+  // La acción comprueba la sesión y su redirección sí llega al navegador. Con la del
+  // proxy, la persona termina en la pantalla de error en vez de en /entrar.
+  it("sin sesión deja pasar la llamada a una acción del servidor", async () => {
+    sinSesion();
+
+    const respuesta = await proxy(
+      solicitud("/servicios/nuevo", {
+        method: "POST",
+        headers: { "next-action": "id-de-prueba" },
+      }),
+    );
+
+    expect(pasa(respuesta)).toBe(true);
+  });
+
+  // El encabezado solo no alcanza: con él en un GET, Next.js mostraría la pantalla.
+  it.each([
+    ["un GET con el encabezado de una acción", "GET", { "next-action": "x" }],
+    ["un POST que no es de una acción", "POST", undefined],
+  ])("sin sesión manda a /entrar %s", async (_, method, headers) => {
+    sinSesion();
+
+    const respuesta = await proxy(
+      solicitud("/servicios/nuevo", { method, headers }),
+    );
+
+    expect(respuesta.status).toBe(307);
+    expect(respuesta.headers.get("location")).toBe(`${ORIGEN}/entrar`);
+  });
 
   it("con sesión deja pasar /clientes", async () => {
     conSesion();

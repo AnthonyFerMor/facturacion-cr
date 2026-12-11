@@ -9,6 +9,7 @@ import forma from "@/componentes/formulario.module.css";
 import { Membrete } from "@/componentes/membrete";
 import { Opciones } from "@/componentes/opciones";
 import { Seleccion } from "@/componentes/seleccion";
+import { sinRespuesta } from "@/componentes/sin-respuesta";
 import { useFormulario } from "@/componentes/use-formulario";
 import {
   TIPOS_DE_IDENTIFICACION,
@@ -112,7 +113,10 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
     }
     const pedida = { tipo: valores.tipo_identificacion, numero };
     iniciarConsulta(async () => {
-      const consulta = await buscarActividades(pedida.tipo, pedida.numero);
+      const consulta = await buscarActividades(
+        pedida.tipo,
+        pedida.numero,
+      ).catch(sinRespuesta);
       const nueva = { ...pedida, consulta };
       setRespuesta(nueva);
       // Se compara con lo escrito cuando llega la respuesta, no al pedirla.
