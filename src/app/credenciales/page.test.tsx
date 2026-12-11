@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { prerender } from "react-dom/static";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PaginaCredenciales from "./page";
 
@@ -82,8 +82,15 @@ async function renderizarCredenciales(
 }
 
 describe("pantalla de credenciales", () => {
+  let registro: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    registro = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    registro.mockRestore();
   });
 
   it("sin sesión manda a /entrar y no consulta el emisor", async () => {
@@ -100,6 +107,7 @@ describe("pantalla de credenciales", () => {
     expect(dobles.from).not.toHaveBeenCalled();
     expect(dobles.FormularioCredenciales).not.toHaveBeenCalled();
     expect(html).not.toContain(ENLACE_AL_EMISOR);
+    expect(registro).not.toHaveBeenCalled();
   });
 
   it("si la lectura del emisor falla, avisa y no abre el formulario ni manda a completar el emisor", async () => {
@@ -113,6 +121,14 @@ describe("pantalla de credenciales", () => {
     expect(html).toContain(AVISO);
     expect(html).not.toContain(ENLACE_AL_EMISOR);
     expect(dobles.FormularioCredenciales).not.toHaveBeenCalled();
+
+    // La línea completa: ni el mensaje ni el detalle que devolvió la base.
+    expect(registro).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(registro.mock.calls[0][0]))).toEqual({
+      nivel: "error",
+      mensaje: "No se pudo leer el emisor",
+      codigo: ERROR_DE_CONEXION.code,
+    });
   });
 
   it("sin emisor guardado, manda a completar el emisor y no abre el formulario", async () => {
@@ -122,6 +138,7 @@ describe("pantalla de credenciales", () => {
     expect(html).toContain("Complete primero los datos del emisor");
     expect(html).not.toContain(AVISO);
     expect(dobles.FormularioCredenciales).not.toHaveBeenCalled();
+    expect(registro).not.toHaveBeenCalled();
   });
 
   it("con el emisor guardado, abre el formulario", async () => {
@@ -133,5 +150,6 @@ describe("pantalla de credenciales", () => {
     expect(dobles.FormularioCredenciales).toHaveBeenCalled();
     expect(html).not.toContain(AVISO);
     expect(html).not.toContain(ENLACE_AL_EMISOR);
+    expect(registro).not.toHaveBeenCalled();
   });
 });

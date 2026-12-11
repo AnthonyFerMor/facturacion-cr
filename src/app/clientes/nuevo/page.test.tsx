@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { prerender } from "react-dom/static";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CLIENTE_NUEVO } from "@/servidor/clientes/esquema";
 
@@ -60,8 +60,15 @@ async function renderizarNuevoCliente(respuesta: Respuesta) {
 }
 
 describe("pantalla de nuevo cliente", () => {
+  let registro: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    registro = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    registro.mockRestore();
   });
 
   it("si la lectura del emisor falla, avisa que no se pudo cargar y no pide crear el emisor ni abre el formulario", async () => {
@@ -74,6 +81,14 @@ describe("pantalla de nuevo cliente", () => {
     expect(html).toContain(AVISO);
     expect(html).not.toContain(SIN_EMISOR);
     expect(dobles.FormularioCliente).not.toHaveBeenCalled();
+
+    // La línea completa: ni el mensaje ni el detalle que devolvió la base.
+    expect(registro).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(registro.mock.calls[0][0]))).toEqual({
+      nivel: "error",
+      mensaje: "No se pudo leer el emisor",
+      codigo: ERROR_DE_CONEXION.code,
+    });
   });
 
   it("sin emisor, pide completarlo con el enlace a /emisor y no abre el formulario", async () => {
@@ -83,6 +98,7 @@ describe("pantalla de nuevo cliente", () => {
     expect(html).toContain('href="/emisor"');
     expect(html).not.toContain(AVISO);
     expect(dobles.FormularioCliente).not.toHaveBeenCalled();
+    expect(registro).not.toHaveBeenCalled();
   });
 
   it("con emisor, abre el formulario vacío", async () => {
@@ -97,5 +113,6 @@ describe("pantalla de nuevo cliente", () => {
     });
     expect(html).not.toContain(SIN_EMISOR);
     expect(html).not.toContain(AVISO);
+    expect(registro).not.toHaveBeenCalled();
   });
 });

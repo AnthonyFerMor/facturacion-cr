@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ocultarSecretos, registrarError } from "./registro";
+import { codigoDeLectura, ocultarSecretos, registrarError } from "./registro";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -70,5 +70,21 @@ describe("registro de una falla", () => {
       nivel: "error",
       mensaje: "No se guardó",
     });
+  });
+});
+
+// Los errores son los que devuelve @supabase/supabase-js en cada caso.
+describe("código de una lectura que falló", () => {
+  it.each([
+    ["el de Postgres, si viene", { code: "42501" }, 403, "42501"],
+    [
+      "«sin-respuesta», si la base no contesta",
+      { code: "" },
+      0,
+      "sin-respuesta",
+    ],
+    ["el estado HTTP, si el error llegó sin cuerpo", {}, 403, "http-403"],
+  ])("es %s", (_caso, error, estadoHttp, codigo) => {
+    expect(codigoDeLectura(error, estadoHttp)).toBe(codigo);
   });
 });

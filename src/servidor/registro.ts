@@ -42,3 +42,18 @@ export function registrarError(
     JSON.stringify({ ...ocultarSecretos(datos), nivel: "error", mensaje }),
   );
 }
+
+/**
+ * El `codigo` con que se registra una lectura de la base que falló. El cliente de
+ * Supabase no siempre trae uno: si la base no contesta viene vacío y con estado 0, y
+ * una consulta que solo cuenta filas (`head: true`) recibe el error sin cuerpo.
+ */
+export function codigoDeLectura(
+  error: { code?: string },
+  estadoHttp: number,
+): string {
+  if (error.code) {
+    return error.code;
+  }
+  return estadoHttp === 0 ? "sin-respuesta" : `http-${estadoHttp}`;
+}

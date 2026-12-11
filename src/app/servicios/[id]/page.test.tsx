@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { prerender } from "react-dom/static";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PaginaEditarServicio from "./page";
 
@@ -73,8 +73,15 @@ async function renderizarServicio(id: string, respuesta: Respuesta) {
 }
 
 describe("pantalla de editar servicio", () => {
+  let registro: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    registro = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    registro.mockRestore();
   });
 
   it("con un id que no es un UUID, responde que no existe sin consultar la base", async () => {
@@ -86,6 +93,7 @@ describe("pantalla de editar servicio", () => {
     expect(html).toContain(NO_EXISTE);
     expect(dobles.from).not.toHaveBeenCalled();
     expect(dobles.FormularioServicio).not.toHaveBeenCalled();
+    expect(registro).not.toHaveBeenCalled();
   });
 
   it("si la consulta falla, avisa que no se pudo cargar y no dice que no existe", async () => {
@@ -98,6 +106,14 @@ describe("pantalla de editar servicio", () => {
     expect(html).toContain(NO_SE_PUDO);
     expect(html).not.toContain(NO_EXISTE);
     expect(dobles.FormularioServicio).not.toHaveBeenCalled();
+
+    // La línea completa: ni el mensaje ni el detalle que devolvió la base.
+    expect(registro).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(registro.mock.calls[0][0]))).toEqual({
+      nivel: "error",
+      mensaje: "No se pudo leer el servicio",
+      codigo: ERROR_DE_CONEXION.code,
+    });
   });
 
   it("si la consulta no trae fila, responde que no existe", async () => {
@@ -106,6 +122,7 @@ describe("pantalla de editar servicio", () => {
     expect(html).toContain(NO_EXISTE);
     expect(html).not.toContain(NO_SE_PUDO);
     expect(dobles.FormularioServicio).not.toHaveBeenCalled();
+    expect(registro).not.toHaveBeenCalled();
   });
 
   it("con el servicio encontrado, abre el formulario con el precio escrito con coma", async () => {
@@ -119,5 +136,6 @@ describe("pantalla de editar servicio", () => {
     });
     expect(html).not.toContain(NO_EXISTE);
     expect(html).not.toContain(NO_SE_PUDO);
+    expect(registro).not.toHaveBeenCalled();
   });
 });

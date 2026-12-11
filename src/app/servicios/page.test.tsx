@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { prerender } from "react-dom/static";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PaginaServicios from "./page";
 
@@ -73,8 +73,15 @@ function filas(html: string) {
 }
 
 describe("lista de servicios", () => {
+  let registro: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    registro = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    registro.mockRestore();
   });
 
   it("si la consulta falla, avisa que no se pudo cargar y no muestra la lista vacía ni la tabla", async () => {
@@ -87,6 +94,14 @@ describe("lista de servicios", () => {
     expect(html).toContain(AVISO);
     expect(html).not.toContain(VACIA);
     expect(html).not.toContain("<table");
+
+    // La línea completa: ni el mensaje ni el detalle que devolvió la base.
+    expect(registro).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(registro.mock.calls[0][0]))).toEqual({
+      nivel: "error",
+      mensaje: "No se pudieron leer los servicios",
+      codigo: ERROR_DE_CONEXION.code,
+    });
   });
 
   it("sin servicios, muestra la lista vacía con «Nuevo servicio»", async () => {
@@ -97,6 +112,7 @@ describe("lista de servicios", () => {
     expect(html).toContain("Nuevo servicio");
     expect(html).not.toContain(AVISO);
     expect(html).not.toContain("<table");
+    expect(registro).not.toHaveBeenCalled();
   });
 
   it("con un servicio, muestra su fila con el enlace y el resumen en singular", async () => {
@@ -109,6 +125,7 @@ describe("lista de servicios", () => {
     expect(html).toContain(">1 servicio<");
     expect(html).not.toContain(VACIA);
     expect(html).not.toContain(AVISO);
+    expect(registro).not.toHaveBeenCalled();
   });
 
   it("con varios servicios, muestra una fila por servicio y el resumen en plural", async () => {
@@ -120,5 +137,6 @@ describe("lista de servicios", () => {
     }
     expect(html).toContain(`>${SERVICIOS.length} servicios<`);
     expect(html).not.toContain(VACIA);
+    expect(registro).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,7 @@ import { NumeroPartido } from "@/componentes/numero-partido";
 import { Pagina } from "@/componentes/pagina";
 import { Vacio } from "@/componentes/vacio";
 import { tipoDeIdentificacion } from "@/dominio/identificacion";
+import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { crearClienteSupabase } from "@/servidor/supabase/cliente";
 
 import estilos from "./inicio.module.css";
@@ -52,6 +53,16 @@ async function Archivo() {
   ]);
   // Sin esto, un error se vería como un archivo vacío: sin emisor y sin cifras.
   if (consultaDelEmisor.error || clientes.error || servicios.error) {
+    const lecturas = [
+      ["No se pudo leer el emisor", consultaDelEmisor],
+      ["No se pudieron contar los clientes", clientes],
+      ["No se pudieron contar los servicios", servicios],
+    ] as const;
+    for (const [mensaje, { error, status }] of lecturas) {
+      if (error) {
+        registrarError(mensaje, { codigo: codigoDeLectura(error, status) });
+      }
+    }
     return (
       <div className={estilos.archivo}>
         <h1 className={estilos.titulo}>Inicio</h1>

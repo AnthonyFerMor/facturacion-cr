@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { prerender } from "react-dom/static";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EMISOR_NUEVO } from "@/servidor/emisor/esquema";
 
@@ -77,8 +77,15 @@ function valoresIniciales() {
 }
 
 describe("pantalla del emisor", () => {
+  let registro: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    registro = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    registro.mockRestore();
   });
 
   it("si la lectura falla, avisa que no se pudo cargar y no abre el formulario", async () => {
@@ -90,6 +97,14 @@ describe("pantalla del emisor", () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain(AVISO);
     expect(dobles.FormularioEmisor).not.toHaveBeenCalled();
+
+    // La línea completa: ni el mensaje ni el detalle que devolvió la base.
+    expect(registro).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(registro.mock.calls[0][0]))).toEqual({
+      nivel: "error",
+      mensaje: "No se pudo leer el emisor",
+      codigo: ERROR_DE_CONEXION.code,
+    });
   });
 
   it("sin emisor guardado, abre el formulario nuevo con el correo de la sesión", async () => {
@@ -99,6 +114,7 @@ describe("pantalla del emisor", () => {
       inicial: { ...EMISOR_NUEVO, correo: CORREO_DE_LA_SESION },
     });
     expect(html).not.toContain(AVISO);
+    expect(registro).not.toHaveBeenCalled();
   });
 
   it("con el emisor guardado, abre el formulario con sus datos", async () => {
@@ -106,5 +122,6 @@ describe("pantalla del emisor", () => {
 
     expect(valoresIniciales()).toEqual({ inicial: EMISOR });
     expect(html).not.toContain(AVISO);
+    expect(registro).not.toHaveBeenCalled();
   });
 });

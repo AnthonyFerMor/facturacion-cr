@@ -6,6 +6,7 @@ import { Aviso } from "@/componentes/aviso";
 import { Pagina } from "@/componentes/pagina";
 import { PorVisita } from "@/componentes/por-visita";
 import { EMISOR_NUEVO, type ValoresDelEmisor } from "@/servidor/emisor/esquema";
+import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { crearClienteSupabase } from "@/servidor/supabase/cliente";
 
 import estilos from "./emisor.module.css";
@@ -38,11 +39,15 @@ async function EmisorGuardado() {
   }
 
   // Las políticas RLS dejan ver solo el emisor propio: no hace falta filtrar.
-  const { data: emisor, error } = await supabase
-    .from("emisores")
-    .select(COLUMNAS)
-    .maybeSingle();
+  const {
+    data: emisor,
+    error,
+    status,
+  } = await supabase.from("emisores").select(COLUMNAS).maybeSingle();
   if (error) {
+    registrarError("No se pudo leer el emisor", {
+      codigo: codigoDeLectura(error, status),
+    });
     return (
       <Aviso>
         No se pudo cargar el emisor. Recargue la página en un momento.
