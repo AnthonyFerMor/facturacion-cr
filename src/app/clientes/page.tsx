@@ -8,6 +8,7 @@ import { Listado } from "@/componentes/listado";
 import { Pagina } from "@/componentes/pagina";
 import { Tabla } from "@/componentes/tabla";
 import { Vacio } from "@/componentes/vacio";
+import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { clienteConSesion } from "@/servidor/supabase/cliente";
 
 import estilos from "./clientes.module.css";
@@ -34,11 +35,18 @@ async function ListaDeClientes() {
   const { supabase } = await clienteConSesion();
 
   // Las políticas RLS dejan ver solo los clientes del emisor propio: no hace falta filtrar.
-  const { data: clientes, error } = await supabase
+  const {
+    data: clientes,
+    error,
+    status,
+  } = await supabase
     .from("clientes")
     .select("id, nombre, numero_identificacion, correo")
     .order("nombre");
   if (error) {
+    registrarError("No se pudieron leer los clientes", {
+      codigo: codigoDeLectura(error, status),
+    });
     return (
       <Aviso>
         No se pudieron cargar los clientes. Recargue la página en un momento.

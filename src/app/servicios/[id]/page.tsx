@@ -5,6 +5,7 @@ import { Aviso } from "@/componentes/aviso";
 import { Pagina } from "@/componentes/pagina";
 import { PorVisita } from "@/componentes/por-visita";
 import { esId } from "@/servidor/formulario";
+import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { clienteConSesion } from "@/servidor/supabase/cliente";
 
 import { FormularioServicio } from "../formulario";
@@ -43,7 +44,11 @@ async function ServicioGuardado({
   }
 
   // Las políticas RLS esconden los servicios de otro emisor: para quien pregunta, no existen.
-  const { data: servicio, error } = await supabase
+  const {
+    data: servicio,
+    error,
+    status,
+  } = await supabase
     .from("servicios")
     .select(
       "codigo_cabys, descripcion_cabys, detalle, unidad_medida, precio_unitario, moneda",
@@ -51,6 +56,9 @@ async function ServicioGuardado({
     .eq("id", id)
     .maybeSingle();
   if (error) {
+    registrarError("No se pudo leer el servicio", {
+      codigo: codigoDeLectura(error, status),
+    });
     return (
       <Aviso>
         No se pudo cargar el servicio. Recargue la página en un momento.

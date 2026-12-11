@@ -5,6 +5,7 @@ import { Aviso } from "@/componentes/aviso";
 import { Pagina } from "@/componentes/pagina";
 import { PorVisita } from "@/componentes/por-visita";
 import { esId } from "@/servidor/formulario";
+import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { clienteConSesion } from "@/servidor/supabase/cliente";
 
 import estilos from "../clientes.module.css";
@@ -42,12 +43,19 @@ async function ClienteGuardado({
   }
 
   // Las políticas RLS esconden los clientes de otro emisor: para quien pregunta, no existen.
-  const { data: cliente, error } = await supabase
+  const {
+    data: cliente,
+    error,
+    status,
+  } = await supabase
     .from("clientes")
     .select("nombre, numero_identificacion, correo, otras_senas")
     .eq("id", id)
     .maybeSingle();
   if (error) {
+    registrarError("No se pudo leer el cliente", {
+      codigo: codigoDeLectura(error, status),
+    });
     return (
       <Aviso>
         No se pudo cargar el cliente. Recargue la página en un momento.

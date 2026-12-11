@@ -9,6 +9,7 @@ import { Pagina } from "@/componentes/pagina";
 import { Tabla } from "@/componentes/tabla";
 import { Vacio } from "@/componentes/vacio";
 import { unidadDeServicio } from "@/dominio/unidades-de-medida";
+import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { clienteConSesion } from "@/servidor/supabase/cliente";
 
 import { precioConMoneda } from "./precio";
@@ -36,11 +37,18 @@ async function ListaDeServicios() {
   const { supabase } = await clienteConSesion();
 
   // Las políticas RLS dejan ver solo los servicios del emisor propio: no hace falta filtrar.
-  const { data: servicios, error } = await supabase
+  const {
+    data: servicios,
+    error,
+    status,
+  } = await supabase
     .from("servicios")
     .select("id, detalle, codigo_cabys, unidad_medida, precio_unitario, moneda")
     .order("detalle");
   if (error) {
+    registrarError("No se pudieron leer los servicios", {
+      codigo: codigoDeLectura(error, status),
+    });
     return (
       <Aviso>
         No se pudieron cargar los servicios. Recargue la página en un momento.

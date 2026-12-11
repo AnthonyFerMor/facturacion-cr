@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { prerender } from "react-dom/static";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Inicio from "./page";
 
@@ -34,10 +34,19 @@ const ERROR_DE_CONEXION = {
   message: "Respuesta de prueba: 08006",
 };
 
+/** Un conteo rechazado: se pide con HEAD, así que el error llega sin cuerpo y sin código. */
+const CONTEO_RECHAZADO = { count: null, error: { message: "" }, status: 403 };
+
+/** Lo que trae cualquier consulta cuando no se pudo abrir la conexión. */
+const SIN_RESPUESTA = {
+  error: { ...ERROR_DE_CONEXION, code: "", message: "TypeError: fetch failed" },
+  status: 0,
+};
+
 type Respuestas = {
-  emisores: { data: typeof EMISOR | null; error: unknown };
-  clientes: { count: number | null; error: unknown };
-  servicios: { count: number | null; error: unknown };
+  emisores: { data: typeof EMISOR | null; error: unknown; status?: number };
+  clientes: { count: number | null; error: unknown; status?: number };
+  servicios: { count: number | null; error: unknown; status?: number };
 };
 
 const dobles = vi.hoisted(() => ({ crearClienteSupabase: vi.fn() }));
@@ -82,23 +91,46 @@ async function renderizarInicio(cambios: Partial<Respuestas> = {}) {
 }
 
 describe("inicio", () => {
+  let registro: ReturnType<typeof vi.spyOn>;
+
+  /** Las líneas que quedaron en el registro, completas. */
+  function lineasDelRegistro() {
+    return registro.mock.calls.map((llamada: unknown[]) =>
+      JSON.parse(String(llamada[0])),
+    );
+  }
+
   beforeEach(() => {
     vi.clearAllMocks();
+    registro = vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it.each<[string, Partial<Respuestas>]>([
-    ["del emisor", { emisores: { data: null, error: ERROR_DE_CONEXION } }],
+  afterEach(() => {
+    registro.mockRestore();
+  });
+
+  it.each<[string, Partial<Respuestas>, string, string]>([
+    [
+      "del emisor",
+      { emisores: { data: null, error: ERROR_DE_CONEXION } },
+      "No se pudo leer el emisor",
+      "08006",
+    ],
     [
       "de los clientes",
-      { clientes: { count: null, error: ERROR_DE_CONEXION } },
+      { clientes: CONTEO_RECHAZADO },
+      "No se pudieron contar los clientes",
+      "http-403",
     ],
     [
       "de los servicios",
-      { servicios: { count: null, error: ERROR_DE_CONEXION } },
+      { servicios: CONTEO_RECHAZADO },
+      "No se pudieron contar los servicios",
+      "http-403",
     ],
   ])(
-    "si falla la consulta %s, avisa que no se pudo cargar y no ofrece crear el emisor",
-    async (_consulta, fallo) => {
+    "si falla la consulta %s, avisa que no se pudo cargar, no ofrece crear el emisor y la registra",
+    async (_consulta, fallo, mensaje, codigo) => {
       const html = await renderizarInicio(fallo);
 
       expect(html).toContain('role="alert"');
@@ -106,8 +138,33 @@ describe("inicio", () => {
       for (const texto of [...SIN_EMISOR, EMISOR.nombre, "Guardados"]) {
         expect(html).not.toContain(texto);
       }
+      // La línea completa: ni el mensaje ni el detalle que devolvió la base.
+      expect(lineasDelRegistro()).toEqual([
+        { nivel: "error", mensaje, codigo },
+      ]);
     },
   );
+
+  it("si la base no contesta, registra una línea por cada lectura", async () => {
+    const html = await renderizarInicio({
+      emisores: { data: null, ...SIN_RESPUESTA },
+      clientes: { count: null, ...SIN_RESPUESTA },
+      servicios: { count: null, ...SIN_RESPUESTA },
+    });
+
+    expect(html).toContain(AVISO);
+    expect(lineasDelRegistro()).toEqual(
+      [
+        "No se pudo leer el emisor",
+        "No se pudieron contar los clientes",
+        "No se pudieron contar los servicios",
+      ].map((mensaje) => ({
+        nivel: "error",
+        mensaje,
+        codigo: "sin-respuesta",
+      })),
+    );
+  });
 
   it("con el emisor guardado muestra su membrete y las cifras", async () => {
     const html = await renderizarInicio();
@@ -119,6 +176,7 @@ describe("inicio", () => {
     for (const texto of [AVISO, ...SIN_EMISOR]) {
       expect(html).not.toContain(texto);
     }
+    expect(registro).not.toHaveBeenCalled();
   });
 
   it("sin emisor ofrece crearlo y muestra las cifras", async () => {
@@ -132,5 +190,6 @@ describe("inicio", () => {
     expect(html).toContain(`>${CLIENTES}<`);
     expect(html).toContain(`>${SERVICIOS}<`);
     expect(html).not.toContain(AVISO);
+    expect(registro).not.toHaveBeenCalled();
   });
 });
