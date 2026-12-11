@@ -12,6 +12,9 @@ const RUTAS_SIN_SESION = [
   "/robots.txt",
 ];
 
+// Next.js llama a una acción del servidor con un POST que lleva este encabezado.
+const ENCABEZADO_DE_ACCION = "next-action";
+
 /**
  * Corre antes de cada pantalla. Renueva la sesión si el token venció y manda
  * a /entrar a quien no tiene sesión.
@@ -45,7 +48,11 @@ export async function proxy(solicitud: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   // La comparación es exacta: una ruta que solo empieza igual que una pública pide sesión.
-  const pideSesion = !RUTAS_SIN_SESION.includes(solicitud.nextUrl.pathname);
+  // Una acción pasa siempre: comprueba la sesión ella misma y su redirección a
+  // /entrar llega al navegador, mientras que una del proxy termina en un error.
+  const pideSesion =
+    !RUTAS_SIN_SESION.includes(solicitud.nextUrl.pathname) &&
+    !esAccion(solicitud);
   if (!data && pideSesion) {
     const destino = solicitud.nextUrl.clone();
     destino.pathname = "/entrar";
@@ -54,6 +61,12 @@ export async function proxy(solicitud: NextRequest) {
   }
 
   return respuesta;
+}
+
+function esAccion(solicitud: NextRequest): boolean {
+  return (
+    solicitud.method === "POST" && solicitud.headers.has(ENCABEZADO_DE_ACCION)
+  );
 }
 
 /** Copia a otra respuesta las cookies y los encabezados de caché que dejó Supabase. */
