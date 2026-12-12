@@ -1,10 +1,11 @@
 "use server";
 
+import { esAmbiente } from "@/dominio/ambientes";
 import { revisarLlave, type MotivoDeLlaveInvalida } from "@/hacienda/llave";
 
 import { registrarError } from "../registro";
 import { clienteConSesion } from "../supabase/cliente";
-import { esAmbiente, guardarCifradas } from "./cifradas";
+import { guardarCifradas } from "./cifradas";
 import { revisarCredenciales, type ErroresDeCredenciales } from "./esquema";
 
 export type EstadoDeCredenciales = {
@@ -71,6 +72,14 @@ export async function guardarCredenciales(
   if (!esAmbiente(emisor.ambiente)) {
     registrarError("El emisor tiene un ambiente desconocido");
     return NO_SE_GUARDARON;
+  }
+  // Si el ambiente cambió con la pantalla abierta, guardar reemplazaría las
+  // credenciales de un ambiente que la persona no está viendo.
+  if (datos.get("ambiente") !== emisor.ambiente) {
+    return {
+      error:
+        "El ambiente del emisor cambió desde que abrió esta pantalla. Recárguela y vuelva a cargar las credenciales.",
+    };
   }
 
   const { usuario, contrasena, llave, pin } = revision.credenciales;

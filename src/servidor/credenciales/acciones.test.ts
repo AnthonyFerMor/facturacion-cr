@@ -48,6 +48,7 @@ function formulario(cambios: Record<string, string> = {}) {
   datos.set("contrasena", CONTRASENA);
   datos.set("llave", new File([BYTES_DE_LA_LLAVE], "llave.p12"));
   datos.set("pin", PIN);
+  datos.set("ambiente", EMISOR.ambiente);
   for (const [campo, valor] of Object.entries(cambios)) {
     datos.set(campo, valor);
   }
@@ -145,6 +146,42 @@ describe("guardarCredenciales", () => {
       errores: { pin: "El PIN no abre esta llave. Revise el PIN o el archivo" },
     });
     expect(dobles.guardarCifradas).not.toHaveBeenCalled();
+  });
+
+  // Guardar reemplaza las credenciales que ya tenga ese ambiente: si la pantalla
+  // decía otro, se perderían las que la persona no quería tocar.
+  it.each([
+    ["cambió con la pantalla abierta", "pruebas", "simulado"],
+    ["no viene en el formulario", "simulado", ""],
+  ])(
+    "si el ambiente %s, no abre la llave ni guarda",
+    async (_, guardado, enPantalla) => {
+      dobles.maybeSingle.mockResolvedValue({
+        data: { ...EMISOR, ambiente: guardado },
+        error: null,
+      });
+
+      const estado = await guardarCredenciales(
+        SIN_ESTADO,
+        formulario({ ambiente: enPantalla }),
+      );
+
+      expect(estado.error).toContain("El ambiente del emisor cambió");
+      expect(dobles.revisarLlave).not.toHaveBeenCalled();
+      expect(dobles.guardarCifradas).not.toHaveBeenCalled();
+    },
+  );
+
+  it("guarda para el ambiente de pruebas si es el del emisor", async () => {
+    const enPruebas = { ...EMISOR, ambiente: "pruebas" };
+    dobles.maybeSingle.mockResolvedValue({ data: enPruebas, error: null });
+
+    await guardarCredenciales(
+      SIN_ESTADO,
+      formulario({ ambiente: enPruebas.ambiente }),
+    );
+
+    expect(dobles.guardarCifradas.mock.calls[0]?.[0]).toEqual(enPruebas);
   });
 
   it("un emisor con un ambiente desconocido no se guarda", async () => {
