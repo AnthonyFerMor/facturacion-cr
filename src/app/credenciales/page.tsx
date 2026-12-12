@@ -42,7 +42,7 @@ async function EmisorDeLasCredenciales() {
     data: emisor,
     error,
     status,
-  } = await supabase.from("emisores").select("id").maybeSingle();
+  } = await supabase.from("emisores").select("ambiente").maybeSingle();
   if (error) {
     registrarError("No se pudo leer el emisor", {
       codigo: codigoDeLectura(error, status),
@@ -64,7 +64,7 @@ async function EmisorDeLasCredenciales() {
 
   return (
     <PorVisita>
-      <FormularioCredenciales />
+      <FormularioCredenciales ambiente={emisor.ambiente} />
     </PorVisita>
   );
 }

@@ -20,12 +20,12 @@ const ERROR_DE_CONEXION = {
   message: "Respuesta de prueba: 08006",
 };
 
-type Respuesta = { data: { id: string } | null; error: unknown };
+type Respuesta = { data: { ambiente: string } | null; error: unknown };
 
 const dobles = vi.hoisted(() => ({
   crearClienteSupabase: vi.fn(),
   from: vi.fn(),
-  FormularioCredenciales: vi.fn<() => null>(() => null),
+  FormularioCredenciales: vi.fn<(props: unknown) => null>(() => null),
 }));
 
 // Dobles de la sesión y de Supabase: las pruebas no tocan la base ni la red.
@@ -95,7 +95,7 @@ describe("pantalla de credenciales", () => {
 
   it("sin sesión manda a /entrar y no consulta el emisor", async () => {
     const { html, errores } = await renderizarCredenciales(
-      { data: { id: "emisor" }, error: null },
+      { data: { ambiente: "pruebas" }, error: null },
       { sesion: false },
     );
 
@@ -141,13 +141,15 @@ describe("pantalla de credenciales", () => {
     expect(registro).not.toHaveBeenCalled();
   });
 
-  it("con el emisor guardado, abre el formulario", async () => {
+  it("con el emisor guardado, abre el formulario para su ambiente", async () => {
     const { html } = await renderizarCredenciales({
-      data: { id: "emisor" },
+      data: { ambiente: "pruebas" },
       error: null,
     });
 
-    expect(dobles.FormularioCredenciales).toHaveBeenCalled();
+    expect(dobles.FormularioCredenciales.mock.lastCall?.[0]).toEqual({
+      ambiente: "pruebas",
+    });
     expect(html).not.toContain(AVISO);
     expect(html).not.toContain(ENLACE_AL_EMISOR);
     expect(registro).not.toHaveBeenCalled();

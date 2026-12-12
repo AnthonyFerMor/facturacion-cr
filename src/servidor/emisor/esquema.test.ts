@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  EMISOR_NUEVO,
   revisarEmisor,
   valoresDelFormulario,
   type ValoresDelEmisor,
@@ -14,6 +15,7 @@ const VALIDO: ValoresDelEmisor = {
   actividad_economica: "6201.0",
   sucursal: "001",
   terminal: "00001",
+  ambiente: "simulado",
 };
 
 // Estos datos van al XML de cada comprobante. Un dato que no cumple el XSD o el
@@ -21,6 +23,12 @@ const VALIDO: ValoresDelEmisor = {
 describe("revisión de los datos del emisor", () => {
   it("acepta un emisor completo y lo devuelve igual", () => {
     expect(revisarEmisor(VALIDO)).toEqual({ ok: true, emisor: VALIDO });
+  });
+
+  it("acepta el ambiente de pruebas de Hacienda", () => {
+    const enPruebas = { ...VALIDO, ambiente: "pruebas" };
+
+    expect(revisarEmisor(enPruebas)).toEqual({ ok: true, emisor: enPruebas });
   });
 
   it.each([
@@ -35,6 +43,8 @@ describe("revisión de los datos del emisor", () => {
     ["sucursal", "0A1", "son solo dígitos"],
     ["terminal", "0001", "son 5 dígitos"],
     ["tipo_identificacion", "05", "un emisor no es extranjero no domiciliado"],
+    ["ambiente", "produccion", "la versión 1 no emite comprobantes reales"],
+    ["ambiente", "", "el formulario no mandó el campo"],
   ])("marca el error en %s cuando vale «%s»: %s", (campo, valor) => {
     const revision = revisarEmisor({ ...VALIDO, [campo]: valor });
 
@@ -66,6 +76,11 @@ describe("revisión de los datos del emisor", () => {
   });
 });
 
+// En el modo simulado nada llega a Hacienda: salir de ahí lo decide la persona.
+it("un emisor nuevo empieza en el modo simulado", () => {
+  expect(EMISOR_NUEVO.ambiente).toBe("simulado");
+});
+
 describe("lectura del formulario del emisor", () => {
   it("quita los espacios a los lados y deja vacío lo que no vino", () => {
     const datos = new FormData();
@@ -80,6 +95,7 @@ describe("lectura del formulario del emisor", () => {
       actividad_economica: "",
       sucursal: "",
       terminal: "",
+      ambiente: "",
     });
   });
 });

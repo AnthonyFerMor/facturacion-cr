@@ -19,6 +19,7 @@ const EMISOR = {
   actividad_economica: "6201.0",
   sucursal: "001",
   terminal: "00001",
+  ambiente: "pruebas",
 };
 const AVISO = "No se pudo cargar el emisor. Recargue la página en un momento.";
 

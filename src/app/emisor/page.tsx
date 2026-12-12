@@ -15,7 +15,7 @@ import { FormularioEmisor } from "./formulario";
 export const metadata: Metadata = { title: "Emisor · Facturación CR" };
 
 const COLUMNAS =
-  "tipo_identificacion, numero_identificacion, nombre, correo, actividad_economica, sucursal, terminal";
+  "tipo_identificacion, numero_identificacion, nombre, correo, actividad_economica, sucursal, terminal, ambiente";
 
 export default function PaginaEmisor() {
   return (

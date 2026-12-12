@@ -98,6 +98,7 @@ const EMISOR: ValoresDelEmisor = {
   actividad_economica: "6201.0",
   sucursal: "001",
   terminal: "00001",
+  ambiente: "simulado",
 };
 const MENSAJE_GENERAL =
   "No se pudo guardar el emisor. Intente de nuevo en un momento.";
@@ -154,6 +155,25 @@ describe("guardarEmisor", () => {
       { usuario_id: USUARIO, ...EMISOR },
       { onConflict: "usuario_id" },
     );
+  });
+
+  it("guarda el ambiente elegido", async () => {
+    expect(await guardar({ ...EMISOR, ambiente: "pruebas" })).toEqual({
+      guardado: true,
+    });
+
+    expect(dobles.upsert).toHaveBeenCalledExactlyOnceWith(
+      { usuario_id: USUARIO, ...EMISOR, ambiente: "pruebas" },
+      { onConflict: "usuario_id" },
+    );
+  });
+
+  // La lista no deja elegir otro, pero a la acción la puede llamar cualquiera.
+  it("con un ambiente que no existe marca el error en ese campo y no guarda", async () => {
+    expect(await guardar({ ...EMISOR, ambiente: "produccion" })).toEqual({
+      errores: { ambiente: "Elija un ambiente de la lista" },
+    });
+    expect(dobles.upsert).not.toHaveBeenCalled();
   });
 
   // Con otro usuario_id, la persona escribiría sobre el emisor de otra cuenta.

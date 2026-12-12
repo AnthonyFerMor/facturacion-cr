@@ -7,6 +7,7 @@ import { EMISOR_NUEVO, type ValoresDelEmisor } from "@/servidor/emisor/esquema";
 import {
   ActividadesDeHacienda,
   conElNombreDeHacienda,
+  FormularioEmisor,
   ResultadoDeLaConsulta,
   type Respuesta,
 } from "./formulario";
@@ -128,5 +129,30 @@ describe("nombre que devuelve Hacienda", () => {
     const valores = escrito(CONSULTADO, FISICA, "Mariana Solís");
 
     expect(conElNombreDeHacienda(valores, respuestaDe())).toBe(valores);
+  });
+});
+
+// Con «pruebas» guardado, abrir en el modo simulado haría que cualquier otro cambio
+// devolviera el emisor a simulado sin que nadie lo pidiera.
+describe("ambiente del emisor", () => {
+  it.each([
+    ["simulado", "Modo simulado"],
+    ["pruebas", "Ambiente de pruebas de Hacienda"],
+  ])("con «%s» guardado, abre con «%s» elegido", (ambiente, nombre) => {
+    const html = renderToStaticMarkup(
+      <FormularioEmisor inicial={{ ...EMISOR_NUEVO, ambiente }} />,
+    );
+
+    expect(html).toContain(
+      `<option value="${ambiente}" selected="">${nombre}</option>`,
+    );
+  });
+
+  it("no avisa de las credenciales mientras el ambiente no cambie", () => {
+    const html = renderToStaticMarkup(
+      <FormularioEmisor inicial={EMISOR_NUEVO} />,
+    );
+
+    expect(html).not.toContain("Cada ambiente lleva sus propias credenciales");
   });
 });
