@@ -88,7 +88,7 @@ Desde acá el repo se puede fijar en el perfil y enlazar desde el currículum.
 
 ### 6. Entrega al cliente
 
-- PDF. Primero una prueba corta de @react-pdf/renderer en una ruta del servidor; si falla, pdfmake. Después, la representación gráfica, con la marca «Simulado» cuando corresponde, guardada como `clave.pdf`.
+- PDF. Primero una prueba corta de @react-pdf/renderer en una ruta del servidor ([decisión 0014](decisiones/0014-pdf-con-react-pdf.md)). Después, la representación gráfica, con la marca «Simulado» cuando corresponde, guardada como `clave.pdf`.
 - Correos: XML y PDF al emitir, la respuesta de Hacienda cuando llega y reenvío manual, anotados en `entregas`. Resend en la nube y Mailpit en local.
 - Descarga de los tres archivos desde el detalle.
 

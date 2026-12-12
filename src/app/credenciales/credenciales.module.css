@@ -2,6 +2,11 @@
   color: var(--texto-2);
 }
 
+.ambiente {
+  color: var(--texto);
+  font-weight: 500;
+}
+
 .guardada {
   color: var(--ok-tinta);
 }

@@ -11,6 +11,7 @@ import { Opciones } from "@/componentes/opciones";
 import { Seleccion } from "@/componentes/seleccion";
 import { sinRespuesta } from "@/componentes/sin-respuesta";
 import { useFormulario } from "@/componentes/use-formulario";
+import { AMBIENTES } from "@/dominio/ambientes";
 import {
   TIPOS_DE_IDENTIFICACION,
   tipoDeIdentificacion,
@@ -36,6 +37,11 @@ const SIN_ENVIAR: EstadoDelEmisor = {};
 const OPCIONES_DE_TIPO = TIPOS_DE_IDENTIFICACION.map((tipo) => ({
   valor: tipo.codigo,
   texto: tipo.nombre,
+}));
+
+const OPCIONES_DE_AMBIENTE = AMBIENTES.map((ambiente) => ({
+  valor: ambiente.codigo,
+  texto: ambiente.nombre,
 }));
 
 // La misma revisión que hace el servidor, antes de enviar.
@@ -90,6 +96,7 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
   });
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
   const [consultando, iniciarConsulta] = useTransition();
+  const [cambioElAmbiente, setCambioElAmbiente] = useState(false);
   const idVista = useId();
 
   const { valores, errorDe, respuestaVigente } = formulario;
@@ -131,6 +138,10 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
       <form
         action={enviar}
         onSubmit={formulario.alEnviar}
+        // Al mostrar la respuesta, React reinicia el formulario, y eso devuelve las
+        // listas a la opción con que abrieron aunque `value` diga otra. El siguiente
+        // guardado mandaría ese ambiente y ese tipo de identificación.
+        onReset={(evento) => evento.preventDefault()}
         noValidate
         className={forma.formulario}
       >
@@ -246,6 +257,33 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
               Con estos dígitos empieza el número de cada factura. Con una sola
               oficina van 001 y 00001.
             </p>
+          </div>
+        </fieldset>
+
+        <fieldset className={forma.grupo}>
+          <legend className={forma.leyenda}>Conexión con Hacienda</legend>
+          <div className={forma.campos}>
+            <Seleccion
+              name="ambiente"
+              etiqueta="Ambiente"
+              opciones={OPCIONES_DE_AMBIENTE}
+              ayuda="En el modo simulado, nada se envía a Hacienda"
+              value={valores.ambiente}
+              onChange={(evento) => {
+                cambiar("ambiente", evento.target.value);
+                setCambioElAmbiente(true);
+              }}
+              error={errorDe("ambiente")}
+            />
+            <div aria-live="polite">
+              {cambioElAmbiente ? (
+                <p className={estilos.texto}>
+                  Cada ambiente lleva sus propias credenciales: las de uno no
+                  sirven en el otro. Después de guardar el emisor, las de este
+                  ambiente se cargan en la pantalla «Credenciales de Hacienda».
+                </p>
+              ) : null}
+            </div>
           </div>
         </fieldset>
 

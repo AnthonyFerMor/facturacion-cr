@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { esAmbiente } from "@/dominio/ambientes";
 import {
   numeroDeIdentificacionValido,
   tipoDeIdentificacion,
@@ -16,13 +17,17 @@ export const CAMPOS_DEL_EMISOR = [
   "actividad_economica",
   "sucursal",
   "terminal",
+  "ambiente",
 ] as const;
 
 export type CampoDelEmisor = (typeof CAMPOS_DEL_EMISOR)[number];
 export type ValoresDelEmisor = Record<CampoDelEmisor, string>;
 export type ErroresDelEmisor = Partial<Record<CampoDelEmisor, string>>;
 
-/** Un emisor sin datos: la sucursal y la terminal de quien no tiene sucursales. */
+/**
+ * Un emisor sin datos: la sucursal y la terminal de quien no tiene sucursales, y el
+ * modo simulado, que no envía nada a Hacienda.
+ */
 export const EMISOR_NUEVO: ValoresDelEmisor = {
   tipo_identificacion: "01",
   numero_identificacion: "",
@@ -31,6 +36,7 @@ export const EMISOR_NUEVO: ValoresDelEmisor = {
   actividad_economica: "",
   sucursal: "001",
   terminal: "00001",
+  ambiente: "simulado",
 };
 
 // Los largos salen del XSD de la versión 4.4: Nombre de 5 a 100 caracteres,
@@ -59,6 +65,7 @@ const esquemaEmisor = z
     terminal: z
       .string()
       .regex(/^\d{5}$/, "La terminal son 5 dígitos, como 00001"),
+    ambiente: z.string().refine(esAmbiente, "Elija un ambiente de la lista"),
   })
   .superRefine((emisor, contexto) => {
     const tipo = tipoDeIdentificacion(emisor.tipo_identificacion);
