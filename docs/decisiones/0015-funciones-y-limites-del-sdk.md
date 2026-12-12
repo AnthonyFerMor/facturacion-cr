@@ -18,6 +18,9 @@ La app usa estas funciones, todas desde `src/hacienda/`:
 | `validateDocumentXml` | Validar contra el XSD, antes y después de firmar | Revisa la estructura, no las reglas del Anexo. Un XML sin firma pasa, salvo que se pida `requireSignature: true`. |
 | `loadP12` y `signXml` | Abrir la llave y firmar (XAdES-EPES) | `signXml` firma cualquier XML bien formado, también uno que no pasa el XSD. |
 | `verifySignedDocumentXml` | Verificar la firma, en las pruebas y en el simulador | Hay que pasarle el certificado esperado. Sin él nunca da la firma por buena, y tampoco acepta el de una autoridad (`CA:TRUE`). |
+| `TokenManager` | Pedir el token con el usuario y la contraseña | El código HTTP de una falla solo está en el texto del error. Al renovar un token vencido, el error ni siquiera lo dice: la pasarela pide uno nuevo en cada operación. |
+| `submitDocument` | Enviar el comprobante, una vez | No reintenta. Con un error 400 descarta el encabezado `X-Error-Cause`, donde Hacienda escribe la causa: la pasarela lo lee con su propio `fetch`. |
+| `getStatus` | Consultar el estado por clave | Repite la consulta hasta tres veces, salvo con `maxRetries: 0`. No comprueba que la respuesta tenga la forma esperada ni que sea de esa clave. |
 
 Los montos llegan al SDK ya redondeados. El texto de cinco decimales que da el módulo de montos se convierte con `Number()` al llenar la entrada del SDK, y con ese `number` no se hace ninguna cuenta: `0.1 + 0.2` sale en el XML como `0.30000000000000004` y el XSD lo rechaza.
 
@@ -32,6 +35,7 @@ Lo que el XSD deja pasar lo revisa la app antes de armar:
 
 ## Alternativas descartadas
 
+- `extractRejectionReason` para el motivo de un rechazo. Busca un `<Codigo>` que no está en el XSD de la respuesta, lo describe en inglés y deja los escapes del XML (`&lt;`) sin convertir. El motivo se lee de `DetalleMensaje` en `src/hacienda/motivo-del-rechazo.ts`.
 - Pasarle los montos al SDK como texto, forzando el tipo. Hoy funciona y quitaría el tope, pero depende de que el SDK no los mire: una versión nueva puede rechazarlos o convertirlos.
 - Guardar en el repo una copia del XSD y validar también contra ella. Es el mismo archivo que trae el SDK, y habría que sumar un validador.
 - Bajar el XSD de Hacienda en cada corrida de la integración continua. Avisaría de un cambio, pero una caída del sitio de Hacienda dejaría en rojo un PR que no tiene nada que ver.
