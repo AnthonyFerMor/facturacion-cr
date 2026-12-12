@@ -59,12 +59,13 @@ const esquemaEmisor = z
         /^\S{6}$/,
         "El código de actividad tiene 6 caracteres, como 6201.0",
       ),
+    // Con una de las dos en cero no se puede armar el consecutivo (`dominio/clave.ts`).
     sucursal: z
       .string()
-      .regex(/^\d{3}$/, "La sucursal son 3 dígitos, como 001"),
+      .regex(/^(?!000)\d{3}$/, "La sucursal son 3 dígitos, desde 001"),
     terminal: z
       .string()
-      .regex(/^\d{5}$/, "La terminal son 5 dígitos, como 00001"),
+      .regex(/^(?!00000)\d{5}$/, "La terminal son 5 dígitos, desde 00001"),
     ambiente: z.string().refine(esAmbiente, "Elija un ambiente de la lista"),
   })
   .superRefine((emisor, contexto) => {

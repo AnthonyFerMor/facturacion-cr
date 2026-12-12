@@ -42,6 +42,8 @@ describe("revisión de los datos del emisor", () => {
     ["sucursal", "1", "son 3 dígitos"],
     ["sucursal", "0A1", "son solo dígitos"],
     ["terminal", "0001", "son 5 dígitos"],
+    ["sucursal", "000", "con ella no se arma el consecutivo"],
+    ["terminal", "00000", "con ella no se arma el consecutivo"],
     ["tipo_identificacion", "05", "un emisor no es extranjero no domiciliado"],
     ["ambiente", "produccion", "la versión 1 no emite comprobantes reales"],
     ["ambiente", "", "el formulario no mandó el campo"],
