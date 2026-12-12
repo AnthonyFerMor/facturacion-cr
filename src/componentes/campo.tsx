@@ -7,7 +7,7 @@ import {
 
 import estilos from "./campo.module.css";
 
-type Comunes = {
+export type Comunes = {
   etiqueta: string;
   /** Texto fijo debajo del campo. */
   ayuda?: string;
@@ -48,7 +48,7 @@ const idDeAyuda = (id: string) => `${id}-ayuda`;
 const idDeError = (id: string) => `${id}-error`;
 
 /** La etiqueta, la ayuda y el error que rodean a un control. */
-function Marco({
+export function Marco({
   id,
   etiqueta,
   ayuda,
@@ -74,7 +74,7 @@ function Marco({
 }
 
 /** Los atributos que le dicen a un lector de pantalla cuál es la ayuda del control y cuál su error. */
-function descripcion(id: string, ayuda?: string, error?: string) {
+export function descripcion(id: string, ayuda?: string, error?: string) {
   const descritoPor = [ayuda && idDeAyuda(id), error && idDeError(id)]
     .filter(Boolean)
     .join(" ");

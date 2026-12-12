@@ -47,6 +47,7 @@
 }
 
 .campo input[aria-invalid="true"],
+.campo select[aria-invalid="true"],
 .campo textarea[aria-invalid="true"] {
   border-color: var(--mal);
 }

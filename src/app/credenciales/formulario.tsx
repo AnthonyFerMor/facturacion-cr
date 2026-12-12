@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useActionState, useState } from "react";
 
 import { Aviso } from "@/componentes/aviso";
@@ -7,6 +8,7 @@ import { Boton } from "@/componentes/boton";
 import { Campo } from "@/componentes/campo";
 import forma from "@/componentes/formulario.module.css";
 import { useFormulario } from "@/componentes/use-formulario";
+import { ambienteDelEmisor } from "@/dominio/ambientes";
 import {
   guardarCredenciales,
   type EstadoDeCredenciales,
@@ -37,7 +39,12 @@ function erroresDelFormulario(datos: FormData) {
 
 const formatoDeFecha = new Intl.DateTimeFormat("es-CR", { dateStyle: "long" });
 
-export function FormularioCredenciales() {
+export function FormularioCredenciales({
+  ambiente,
+}: {
+  /** El ambiente que tiene guardado el emisor. */
+  ambiente: string;
+}) {
   const [estado, enviar, enviando] = useActionState(
     guardarCredenciales,
     SIN_ENVIAR,
@@ -78,6 +85,16 @@ export function FormularioCredenciales() {
       noValidate
       className={forma.formulario}
     >
+      <p className={estilos.texto}>
+        Estas credenciales se guardan para:{" "}
+        <strong className={estilos.ambiente}>
+          {ambienteDelEmisor(ambiente)?.nombre ?? ambiente}
+        </strong>
+        . El ambiente se elige en{" "}
+        <Link href="/emisor">los datos del emisor</Link>.
+      </p>
+      {/* Lo que dice la pantalla: el servidor no guarda si ya no es el del emisor. */}
+      <input type="hidden" name="ambiente" value={ambiente} />
       <fieldset className={forma.grupo}>
         <legend className={forma.leyenda}>Usuario de Hacienda</legend>
         <div className={forma.campos}>
