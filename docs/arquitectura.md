@@ -38,7 +38,7 @@ pruebas/        recorridos con Playwright y la API pública de Hacienda simulada
 scripts/        npm run setup (levanta Supabase local y escribe .env.local) y npm run trabajos (cron local)
 ```
 
-`dominio/` no importa Next.js, Supabase ni el SDK. Se prueba con Vitest, sin red ni base de datos.
+`dominio/` no importa Next.js, Supabase ni el SDK: una regla de ESLint solo le deja importar sus propios archivos. Se prueba con Vitest, sin red ni base de datos.
 
 ## Operaciones atómicas
 
