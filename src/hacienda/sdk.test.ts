@@ -17,7 +17,7 @@ import { generarLlaveDePrueba } from "../../scripts/generar-llave.mjs";
 type FacturaDeExportacion = Parameters<typeof buildFacturaExportacionXml>[0];
 
 const PIN = "4821";
-const CEDULA = "101230456";
+const CEDULA = "100000042";
 const CONSECUTIVO = "00100001090000000001";
 // País (506), fecha (101226), cédula en doce cifras, consecutivo, situación (1) y
 // código de seguridad (12345678).
