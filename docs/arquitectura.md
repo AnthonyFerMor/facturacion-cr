@@ -71,7 +71,7 @@ Si un trabajo agota sus reintentos, el comprobante pasa a `error` con el detalle
 - `trabajos`: tipo, comprobante, estado, intentos, próximo intento, hasta cuándo lo tiene tomado un procesador y último error.
 - `eventos_comprobante`: bitácora de cada cambio de estado y de cada llamada a Hacienda que trae algo nuevo o falla.
 - `entregas`: cada correo enviado: comprobante, tipo (comprobante o respuesta), destinatario, estado e identificador del proveedor.
-- `tipos_cambio`: fecha, venta, compra y fuente (API de Hacienda o escrito a mano).
+- `tipos_cambio`: fecha, venta, compra y fuente (API de Hacienda o escrito a mano). El de Hacienda es uno por día para todos y solo lo escribe el servidor; el escrito a mano lleva el emisor y vale solo para él ([decisión 0017](decisiones/0017-tipo-de-cambio-del-dia.md)).
 
 Los montos se guardan como `numeric(18,5)`, igual que en el Anexo: 13 enteros y 5 decimales. En el código pasan por el módulo de montos ([decisión 0003](decisiones/0003-montos-con-aritmetica-decimal.md)).
 

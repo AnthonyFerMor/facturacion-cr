@@ -178,6 +178,42 @@ export type Database = {
           },
         ];
       };
+      tipos_cambio: {
+        Row: {
+          compra: number | null;
+          emisor_id: string | null;
+          fecha: string;
+          fuente: string;
+          id: string;
+          venta: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          compra?: number | null;
+          emisor_id?: string | null;
+          fecha: string;
+          fuente: string;
+          id?: string;
+          venta: number;
+        };
+        Update: {
+          compra?: number | null;
+          emisor_id?: string | null;
+          fecha?: string;
+          fuente?: string;
+          id?: string;
+          venta?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tipos_cambio_emisor_id_fkey";
+            columns: ["emisor_id"];
+            isOneToOne: false;
+            referencedRelation: "emisores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       trabajos: {
         Row: {
           comprobante_id: string | null;
