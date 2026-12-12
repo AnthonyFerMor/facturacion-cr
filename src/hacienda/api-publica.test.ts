@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buscarEnCabys, consultarActividades } from "./api-publica";
+import { aTexto } from "@/dominio/montos";
+
+import {
+  buscarEnCabys,
+  consultarActividades,
+  consultarTipoDeCambio,
+} from "./api-publica";
 
 /** Una respuesta con la forma que devuelve `/fe/ae`, con datos inventados. */
 const RESPUESTA_DE_HACIENDA = {
@@ -212,6 +218,91 @@ describe("búsqueda en el catálogo CAByS", () => {
     hacerQueHaciendaResponda(200, [DESARROLLO_DE_SOFTWARE]);
 
     expect(await buscarEnCabys("desarrollo")).toEqual({
+      ok: false,
+      motivo: "sin-respuesta",
+    });
+  });
+});
+
+/** Una respuesta con la forma que devuelve `/indicadores/tc/dolar`. */
+function tipoDeCambio(
+  venta: unknown,
+  compra: unknown,
+  diaDeCompra = "2026-12-12",
+) {
+  return {
+    venta: { fecha: "2026-12-12", valor: venta },
+    compra: { fecha: diaDeCompra, valor: compra },
+  };
+}
+
+describe("consulta del tipo de cambio", () => {
+  // La venta es la que pide el Anexo: cruzarla con la compra daría un comprobante con
+  // el tipo de cambio equivocado y ningún error.
+  it("devuelve el día, la venta y la compra", async () => {
+    const consulta = hacerQueHaciendaResponda(200, tipoDeCambio(445.67, 439.9));
+
+    const resultado = await consultarTipoDeCambio();
+
+    expect(consulta).toHaveBeenCalledWith(
+      "https://api.hacienda.go.cr/indicadores/tc/dolar",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    if (!resultado.ok) {
+      throw new Error(resultado.motivo);
+    }
+    expect(resultado.dia).toBe("2026-12-12");
+    expect(aTexto(resultado.venta)).toBe("445.67000");
+    expect(aTexto(resultado.compra)).toBe("439.90000");
+  });
+
+  // Ninguno de estos se puede guardar: la persona escribe el tipo de cambio a mano.
+  it.each([
+    ["una venta de cero", tipoDeCambio(0, 439.93)],
+    ["una venta negativa", tipoDeCambio(-445.67, 439.93)],
+    ["una compra de cero", tipoDeCambio(445.67, 0)],
+    ["una venta con más de cinco decimales", tipoDeCambio(445.123456, 439.93)],
+    ["una venta que no es un número", tipoDeCambio("445,67", 439.93)],
+    ["una venta vacía", tipoDeCambio(null, 439.93)],
+    ["la compra de otro día", tipoDeCambio(445.67, 439.93, "2026-12-11")],
+    [
+      "una fecha que no es un día",
+      {
+        venta: { fecha: "12/12/2026", valor: 445.67 },
+        compra: { fecha: "12/12/2026", valor: 439.93 },
+      },
+    ],
+    ["otra forma", { tipo: 445.67 }],
+  ])("con %s dice que no hubo respuesta", async (_caso, cuerpo) => {
+    hacerQueHaciendaResponda(200, cuerpo);
+
+    expect(await consultarTipoDeCambio()).toEqual({
+      ok: false,
+      motivo: "sin-respuesta",
+    });
+  });
+
+  it.each([429, 500, 503])(
+    "con un %i dice que no hubo respuesta, aunque traiga un valor",
+    async (estado) => {
+      hacerQueHaciendaResponda(estado, tipoDeCambio(445.67, 439.93));
+
+      expect(await consultarTipoDeCambio()).toEqual({
+        ok: false,
+        motivo: "sin-respuesta",
+      });
+    },
+  );
+
+  it("si la conexión falla o se agota el tiempo dice que no hubo respuesta", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new DOMException("The operation timed out.", "TimeoutError");
+      }),
+    );
+
+    expect(await consultarTipoDeCambio()).toEqual({
       ok: false,
       motivo: "sin-respuesta",
     });
