@@ -29,7 +29,7 @@ Al cerrar cada etapa se anotan las horas reales en su issue paraguas y se ajusta
 - Proyecto Next.js 16 con TypeScript estricto, ESLint, Prettier y Vitest, la estructura de carpetas de la arquitectura, `.env.example` y dos comandos para levantarlo: `npm run setup` (levanta Supabase local, aplica las migraciones y carga los datos de prueba) y `npm run dev`.
 - Supabase local: migración de `emisores`, entrada con enlace por correo en Mailpit, RLS con pruebas pgTAP y tipos de TypeScript generados desde el esquema.
 - Integración continua en GitHub Actions: formato, lint, tipos, Vitest, pgTAP y build en cada PR.
-- Prueba de concepto del SDK. Con datos inventados y las reglas del Anexo, armar una factura de exportación, validarla contra el XSD que Hacienda publica hoy, firmarla con una llave de prueba generada en local y verificar la firma. Comprobar que los montos calculados llegan iguales al XML. El resultado queda escrito como decisión: qué funciones del SDK se usan y con qué límites.
+- Prueba de concepto del SDK. Con datos inventados y las reglas del Anexo, armar una factura de exportación, validarla contra el XSD que Hacienda publica hoy, firmarla con una llave de prueba generada en local y verificar la firma. Comprobar que los montos calculados llegan iguales al XML. El resultado está en la [decisión 0015](decisiones/0015-funciones-y-limites-del-sdk.md): qué funciones del SDK se usan y con qué límites.
 - Base visual según [el diseño](diseno.md): colores, tipografía y los componentes mínimos (botón, campo, tabla y estado), con la pantalla de entrada.
 - Despliegue: proyecto de Supabase en la nube y Vercel por CLI, con la entrada funcionando.
 

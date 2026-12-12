@@ -57,6 +57,10 @@ export function generarLlaveDePrueba({ pin, bits = BITS }) {
     String(DIAS_DE_VIGENCIA),
     "-subj",
     "/CN=Persona de ejemplo",
+    // OpenSSL marca por defecto el certificado como de autoridad, y el SDK no acepta
+    // la firma de uno así al verificarla.
+    "-addext",
+    "basicConstraints=critical,CA:FALSE",
   ]);
   return openssl(["pkcs12", "-export", "-passout", "env:PIN_DE_LA_LLAVE"], {
     input: llaveYCertificado,
