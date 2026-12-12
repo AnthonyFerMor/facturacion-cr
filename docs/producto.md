@@ -56,7 +56,7 @@ La factura electrónica para clientes locales (tipo 01, con IVA del 13 %) queda 
 
 ## Lo que la app no decide
 
-Si un servicio cuenta como exportación depende de dónde se usa el servicio, según el artículo 8 de la Ley del IVA. La app no lo decide ni da asesoría tributaria: la persona elige el tipo de comprobante y la tarifa, y la pantalla enlaza a la norma. Para la factura de exportación la app propone el código de tarifa 10, «Tarifa Exenta», que el Anexo liga a ese artículo 8. El código 01, «Tarifa 0%», está reservado en el Anexo para las ventas del artículo 32 del reglamento del IVA, como las ventas a la CCSS. Esa lectura hay que confirmarla con un contador y con el ambiente de pruebas.
+Si un servicio cuenta como exportación depende de dónde se usa el servicio, según el artículo 8 de la Ley del IVA. La app no lo decide ni da asesoría tributaria: la persona elige el tipo de comprobante y la tarifa, y la pantalla enlaza a la norma. Para la factura de exportación la app propone el código de tarifa 10, «Tarifa Exenta», que el Anexo liga a ese artículo 8. El código 01, «Tarifa 0%», está reservado en el Anexo para las ventas del artículo 32 del reglamento del IVA, como las ventas a la CCSS. El cálculo de la factura de exportación admite solo el 10 ([decisión 0016](decisiones/0016-exportacion-solo-con-tarifa-exenta.md)). Esa lectura hay que confirmarla con un contador y con el ambiente de pruebas.
 
 ## Riesgos
 
