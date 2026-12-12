@@ -2,20 +2,10 @@
 // tabla no tiene permisos ni políticas para usuarios: se escribe con la llave de
 // servicio, que salta RLS.
 
+import type { Ambiente } from "@/dominio/ambientes";
+
 import { type Contexto, cifrar } from "../cifrado";
 import { crearClienteDeServicio } from "../supabase/servicio";
-
-export type Ambiente = Contexto["ambiente"];
-
-const AMBIENTES: readonly string[] = [
-  "simulado",
-  "pruebas",
-] satisfies Ambiente[];
-
-/** La columna `ambiente` es texto: la base la limita con un check, el tipo no. */
-export function esAmbiente(valor: string): valor is Ambiente {
-  return AMBIENTES.includes(valor);
-}
 
 /** Un emisor leído con la sesión de su dueño: RLS solo devuelve el propio. */
 export type EmisorPropio = { id: string; ambiente: Ambiente };
