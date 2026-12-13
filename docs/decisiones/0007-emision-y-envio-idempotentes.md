@@ -1,6 +1,6 @@
 # 0007. Emisión y envío que se pueden repetir sin duplicar
 
-Fecha: 2026-11-10. Estado: aceptada.
+Fecha: 2026-11-10. Revisada: 2026-12-12. Estado: aceptada.
 
 ## Contexto
 
@@ -10,7 +10,7 @@ Hay tres momentos en que repetir una operación puede hacer daño:
 - El trabajo `enviar`. La cola puede ejecutarlo más de una vez ([decisión 0004](0004-cola-de-trabajos-en-postgres.md)), o puede morir entre firmar y enviar.
 - El envío a Hacienda. Si la llamada se corta o devuelve un error del servidor, no se sabe si Hacienda recibió el comprobante.
 
-Hacienda identifica cada comprobante por su clave de 50 dígitos. El SDK no reintenta el envío por su cuenta, y su guía de integración advierte que una consulta que responde «no existe» justo después de enviar no prueba que el comprobante no llegó. Según el código del SDK (PR #129), reenviar un comprobante que Hacienda ya recibió devuelve un error 400; el Anexo no lo documenta.
+Hacienda identifica cada comprobante por su clave de 50 dígitos. El SDK no reintenta el envío por su cuenta, y su guía de integración advierte que una consulta que responde «no existe» justo después de enviar no prueba que el comprobante no llegó. Reenviar un comprobante que Hacienda ya recibió devuelve un error 400, con la causa «ya fue recibido» en el encabezado `X-Error-Cause` ([documentación de la API](https://www.hacienda.go.cr/docs/ComprobantesElectronicosAPI.html)).
 
 ## Decisión
 
@@ -22,7 +22,7 @@ El envío a Hacienda se hace una vez por intento, y cada resultado tiene su cami
 
 | Resultado | Qué se hace |
 | --- | --- |
-| Recibido (202) | El comprobante pasa a `enviado` y empieza la consulta del estado. |
+| Recibido (201 o 202) | El comprobante pasa a `enviado` y empieza la consulta del estado. |
 | Error 400 o 409 | Se consulta el estado por la clave. Si Hacienda ya lo tiene, sigue como recibido. Si no, el comprobante pasa a `error` con el detalle: el XML está mal y reintentar no lo arregla. |
 | Credenciales rechazadas (401 o 403) | El comprobante pasa a `error` con el mensaje «Hacienda rechazó las credenciales». Se reintenta a mano después de corregirlas. |
 | Sin respuesta o error del servidor | Se consulta el estado por la clave cinco veces a lo largo de diez minutos. Si aparece, sigue como recibido. Si no, se reenvía el mismo XML. Después de tres reenvíos sin éxito pasa a `error`. |
