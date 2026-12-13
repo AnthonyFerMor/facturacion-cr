@@ -8,8 +8,9 @@
   border: 1px solid var(--linea-fuerte);
   border-radius: var(--radio-control);
   background: var(--hoja);
-  font-weight: 500;
+  font: 500 var(--letra-base) var(--sans);
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--rapido) var(--curva),
@@ -50,4 +51,10 @@
   opacity: 0.6;
   cursor: default;
   transform: none;
+}
+
+@media (pointer: coarse) {
+  .boton {
+    height: var(--alto-control-ancho);
+  }
 }

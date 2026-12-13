@@ -6,7 +6,8 @@ import { Aviso } from "@/componentes/aviso";
 import { EnlaceBoton } from "@/componentes/boton";
 import { Listado } from "@/componentes/listado";
 import { Pagina } from "@/componentes/pagina";
-import { Tabla } from "@/componentes/tabla";
+import { Sello } from "@/componentes/sello";
+import { Celda, Fila, Tabla } from "@/componentes/tabla";
 import { Vacio } from "@/componentes/vacio";
 import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { clienteConSesion } from "@/servidor/supabase/cliente";
@@ -89,13 +90,23 @@ async function ListaDeClientes() {
         </thead>
         <tbody>
           {clientes.map((cliente) => (
-            <tr key={cliente.id}>
-              <td>
-                <Link href={`/clientes/${cliente.id}`}>{cliente.nombre}</Link>
-              </td>
-              <td>{cliente.numero_identificacion}</td>
-              <td>{cliente.correo}</td>
-            </tr>
+            <Fila key={cliente.id}>
+              <Celda>
+                <span className={estilos.cliente}>
+                  <span className={estilos.sello}>
+                    <Sello
+                      semilla={cliente.numero_identificacion}
+                      detalle="simple"
+                    />
+                  </span>
+                  <Link href={`/clientes/${cliente.id}`}>{cliente.nombre}</Link>
+                </span>
+              </Celda>
+              <Celda etiqueta="Identificación">
+                {cliente.numero_identificacion}
+              </Celda>
+              <Celda>{cliente.correo}</Celda>
+            </Fila>
           ))}
         </tbody>
       </Tabla>

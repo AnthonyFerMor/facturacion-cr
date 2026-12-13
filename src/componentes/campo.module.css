@@ -1,11 +1,11 @@
 .campo {
   display: grid;
-  gap: var(--e2);
+  gap: var(--e1);
+  min-width: 0;
 }
 
 .campo label {
-  font: 400 var(--letra-etiqueta) var(--sans);
-  color: var(--texto-2);
+  font: 500 var(--letra-etiqueta) var(--sans);
 }
 
 .campo input,
@@ -16,6 +16,7 @@
   border: 1px solid var(--borde-campo);
   border-radius: var(--radio-control);
   background: var(--hoja);
+  font: 400 var(--letra-campo) var(--sans);
   transition: border-color var(--rapido) var(--curva);
 }
 
@@ -44,6 +45,14 @@
   background-image: var(--icono-desplegar);
   background-repeat: no-repeat;
   background-position: right var(--e2) center;
+}
+
+/* El anillo de foco, pegado al borde: en un campo separado se ve como dos marcos. */
+.campo input:focus-visible,
+.campo select:focus-visible,
+.campo textarea:focus-visible {
+  border-color: var(--acento);
+  outline-offset: -1px;
 }
 
 .campo input[aria-invalid="true"],

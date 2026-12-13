@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Public_Sans, Source_Serif_4 } from "next/font/google";
+import { Archivo, IBM_Plex_Mono } from "next/font/google";
 
 import "./globals.css";
 
-const sans = Public_Sans({
+// Una sola familia para todo. Trae el eje de ancho: los títulos van más anchos que el
+// texto, como las letras de un billete.
+const sans = Archivo({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  axes: ["wdth"],
   variable: "--fuente-sans",
-});
-
-// La de los títulos, el membrete y las cifras grandes: la letra del papel.
-const serif = Source_Serif_4({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--fuente-serif",
 });
 
 // La monoespaciada solo aparece en los números partidos en sus partes: no se precarga.
@@ -32,10 +27,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="es"
-      className={`${sans.variable} ${serif.variable} ${mono.variable}`}
-    >
+    <html lang="es" className={`${sans.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );

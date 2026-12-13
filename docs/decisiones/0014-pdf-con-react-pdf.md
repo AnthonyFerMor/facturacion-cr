@@ -12,7 +12,7 @@ La prueba es `GET /api/pdf/prueba`: una página con un comprobante inventado. Co
 
 - El PDF se arma con `@react-pdf/renderer`, fijado en la versión 4.9.2. El documento es un componente de React, como el resto de la interfaz.
 - El documento recibe todos los datos como texto, ya calculados y con su formato. No suma, no redondea y no formatea: un monto del PDF solo puede ser el que le pasaron.
-- La fuente es Public Sans, la de la interfaz, guardada en `src/servidor/pdf/fuentes/` con su licencia (SIL Open Font License 1.1). Con Helvetica, la fuente por defecto, la librería escribe «¡508,25» donde va «₡508,25» y no da ningún error.
+- La fuente es Archivo, la de la interfaz desde la [decisión 0018](0018-direccion-visual.md) (antes, Public Sans), guardada en `src/servidor/pdf/fuentes/` con su licencia (SIL Open Font License 1.1). Con Helvetica, la fuente por defecto, la librería escribe «¡508,25» donde va «₡508,25» y no da ningún error.
 - Las palabras no se cortan con guion. Por defecto la librería las corta con reglas del inglés.
 - Las pruebas leen el PDF con `pdfjs-dist`, el lector de PDF de Firefox, como dependencia de desarrollo. No va en la app.
 
@@ -25,7 +25,7 @@ La prueba es `GET /api/pdf/prueba`: una página con un comprobante inventado. Co
 ## Consecuencias
 
 - La fuente se lee del disco. El build la incluye entre los archivos de la función porque su ruta se arma con `process.cwd()` y textos fijos; si se mueve o la ruta pasa a depender de una variable, hay que volver a revisar `.next/server/app/api/pdf/prueba/route.js.nft.json`. En Vercel todavía no se probó.
-- Solo está el peso normal. Un título en negrita pide guardar también ese archivo y registrarlo.
+- Están el peso normal, el medio y el seminegro ancho de los títulos, un archivo cada uno. Otro peso pide guardar y registrar su archivo.
 - Una palabra más larga que su columna, como la clave, no se corta: se sale. La clave va en una línea del ancho de la página.
 - El PDF sale sin etiquetas de estructura, así que un lector de pantalla lee el texto pero no sabe qué es un título o una tabla.
 - La ruta y los datos de prueba se borran cuando exista el PDF del comprobante de verdad.

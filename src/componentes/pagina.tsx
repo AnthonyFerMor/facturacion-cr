@@ -4,14 +4,16 @@ import { type ReactNode, Suspense } from "react";
 import { salir } from "@/servidor/sesion";
 import { crearClienteSupabase } from "@/servidor/supabase/cliente";
 
+import { Icono } from "./icono";
+import { Marca } from "./marca";
+import { ListaDeSecciones, Navegacion } from "./navegacion";
 import estilos from "./pagina.module.css";
-import { ListaDePestanas, Pestanas } from "./pestanas";
 
 /**
- * El marco de una pantalla con sesión: la barra con la marca, la cuenta y Salir;
- * las pestañas de las secciones y, pegada a ellas, la hoja con el contenido.
- * Sin `titulo`, el contenido trae su propio encabezado (el inicio lleva el
- * membrete). `volver` es la pantalla de la que cuelga esta.
+ * El marco de una pantalla con sesión: la barra con la marca, las secciones, la cuenta y
+ * Salir, y al lado el contenido. En un teléfono la barra va arriba y las secciones abajo,
+ * al alcance del pulgar. Sin `titulo`, el contenido trae su propio encabezado (el inicio
+ * lleva el nombre del emisor). `volver` es la pantalla de la que cuelga esta.
  */
 export function Pagina({
   titulo,
@@ -28,25 +30,28 @@ export function Pagina({
     <div className={estilos.marco}>
       <header className={estilos.barra}>
         <Link href="/" className={estilos.marca}>
-          Facturación CR
+          <Marca />
         </Link>
-        <Suspense fallback={null}>
-          <Cuenta />
+        <Suspense fallback={<ListaDeSecciones />}>
+          <Navegacion />
         </Suspense>
-        <form action={salir}>
-          <button type="submit" className={estilos.salir}>
-            Salir
-          </button>
-        </form>
+        <div className={estilos.sesion}>
+          <Suspense fallback={null}>
+            <Cuenta />
+          </Suspense>
+          <form action={salir}>
+            <button type="submit" className={estilos.salir}>
+              Salir
+            </button>
+          </form>
+        </div>
       </header>
-      <Suspense fallback={<ListaDePestanas />}>
-        <Pestanas />
-      </Suspense>
-      <main className={estilos.hoja}>
+      <main className={estilos.contenido}>
         {titulo ? (
           <div className={estilos.cabeza}>
             {volver ? (
               <Link href={volver.href} className={estilos.volver}>
+                <Icono nombre="volver" />
                 {volver.texto}
               </Link>
             ) : null}

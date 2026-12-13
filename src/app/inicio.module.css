@@ -1,65 +1,101 @@
 .archivo {
   display: grid;
-  gap: var(--e10);
+  gap: var(--e8);
   width: 100%;
 }
 
+.cabeza {
+  display: grid;
+  gap: var(--e2);
+}
+
 .titulo {
-  font: 500 var(--letra-titulo) var(--serif);
+  font: 600 var(--letra-titulo) var(--sans);
+  font-stretch: var(--ancho-titulo);
+  overflow-wrap: anywhere;
+}
+
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--e6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .apagado {
   color: var(--texto-3);
 }
 
-.indice {
+.columnas {
   display: grid;
-  gap: var(--e3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--e8);
+}
+
+.indice {
+  overflow: hidden;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--hoja);
+  box-shadow: var(--sombra-hoja);
 }
 
 .seccion {
-  font: 500 var(--letra-seccion) var(--serif);
+  padding: var(--e5) var(--e5) var(--e3);
+  font: 600 var(--letra-seccion) var(--sans);
+  font-stretch: var(--ancho-titulo);
 }
 
-/* El índice del archivo: renglones de libro, cada uno lleva a su sección. Las filas
-   comparten las columnas (subgrid), así las cifras y las acciones quedan alineadas. */
 .filas {
-  display: grid;
-  column-gap: var(--e12);
-  grid-template-columns: minmax(0, 1fr) auto auto;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--linea);
 }
 
 .filas li {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  border-bottom: 1px solid var(--linea);
+  border-top: 1px solid var(--linea);
 }
 
 .fila {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  column-gap: var(--e12);
-  padding: var(--e4) 0;
+  gap: var(--e3);
+  min-height: 88px;
+  padding: var(--e3) var(--e4) var(--e3) var(--e5);
   text-decoration: none;
+  transition: background-color var(--rapido) var(--curva);
+}
+
+.fila:focus-visible {
+  border-radius: var(--radio-control);
+  outline-offset: -4px;
 }
 
 @media (hover: hover) {
-  .fila:hover .nombre,
-  .fila:hover .accion {
-    text-decoration: underline;
+  .fila:hover {
+    background: var(--fondo);
   }
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radio-control);
+  background: var(--acento-fondo);
+  color: var(--acento);
 }
 
 .texto {
   display: grid;
-  gap: var(--e1);
 }
 
 .nombre {
@@ -67,43 +103,59 @@
 }
 
 .nota {
+  font: 400 var(--letra-nota) var(--sans);
   color: var(--texto-2);
 }
 
 .cifra {
-  font: 400 var(--letra-cifra) var(--serif);
-  font-variant-numeric: tabular-nums lining-nums;
-  text-align: right;
+  font: 600 var(--letra-cifra) var(--sans);
+  font-stretch: var(--ancho-titulo);
+  font-variant-numeric: tabular-nums;
 }
 
 .estado {
-  justify-self: end;
+  font: 400 var(--letra-etiqueta) var(--sans);
   color: var(--texto-2);
+  text-align: right;
 }
 
-/* Siempre en la última columna, también en una fila sin cifra ni estado. */
 .accion {
-  grid-column: -2 / -1;
+  font-weight: 500;
   color: var(--acento);
-  text-align: right;
-  text-underline-offset: 2px;
+}
+
+.seguir {
+  display: grid;
+  color: var(--texto-3);
+}
+
+@media (max-width: 1100px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e6);
+  }
 }
 
 @media (max-width: 640px) {
   .archivo {
-    gap: var(--e8);
+    gap: var(--e6);
   }
 
-  .filas {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .titulo {
+    font: 600 26px/32px var(--sans);
+    font-stretch: var(--ancho-titulo);
+  }
+
+  .datos {
+    display: grid;
   }
 
   .fila {
-    column-gap: var(--e4);
-    padding: var(--e3) 0;
+    min-height: 72px;
+    padding: var(--e3) var(--e3) var(--e3) var(--e4);
   }
 
-  .accion {
-    display: none;
+  .seccion {
+    padding: var(--e4) var(--e4) var(--e3);
   }
 }

@@ -1,0 +1,25 @@
+/* Dos tintas, como un billete. Quien lo pone sobre un fondo oscuro cambia las dos
+   propiedades. `--sello-trazo` va en unidades del lienzo, que mide 1000 de lado: un sello
+   chico pide un número más alto. */
+.sello {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  fill: none;
+}
+
+.banda {
+  stroke: var(--sello-tinta, var(--acento));
+  stroke-width: var(--sello-trazo, 2);
+}
+
+.banda:nth-child(2) {
+  stroke: var(--sello-tinta-2, var(--guayaba));
+}
+
+.vacio {
+  stroke: var(--sello-tinta, var(--texto-3));
+  stroke-width: 10;
+  stroke-dasharray: 36 36;
+}

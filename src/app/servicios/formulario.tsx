@@ -5,7 +5,10 @@ import { useActionState } from "react";
 import { Aviso } from "@/componentes/aviso";
 import { Boton } from "@/componentes/boton";
 import { Campo } from "@/componentes/campo";
+import { Factura } from "@/componentes/factura";
 import forma from "@/componentes/formulario.module.css";
+import { Plancha } from "@/componentes/plancha";
+import { SELLO_DE_LA_APP } from "@/componentes/roseta";
 import { Seleccion } from "@/componentes/seleccion";
 import { useFormulario } from "@/componentes/use-formulario";
 import { MONEDAS } from "@/dominio/monedas";
@@ -70,90 +73,121 @@ export function FormularioServicio({
     }
   }
 
-  return (
-    <form
-      action={enviar}
-      onSubmit={alEnviar}
-      noValidate
-      className={forma.formulario}
-    >
-      <fieldset className={forma.grupo}>
-        <legend className={forma.leyenda}>Código CAByS</legend>
-        <div className={forma.campos}>
-          <BusquedaDeCabys elegido={valores.codigo_cabys} alElegir={elegir} />
-          <Campo
-            name="codigo_cabys"
-            etiqueta="Código"
-            inputMode="numeric"
-            autoComplete="off"
-            ayuda="13 dígitos. Se llena al elegir un resultado; si Hacienda no responde, escríbalo"
-            value={valores.codigo_cabys}
-            onChange={(evento) => cambiar("codigo_cabys", evento.target.value)}
-            error={errorDe("codigo_cabys")}
-          />
-          <Campo
-            name="descripcion_cabys"
-            etiqueta="Descripción del código"
-            autoComplete="off"
-            ayuda="La del catálogo de Hacienda"
-            value={valores.descripcion_cabys}
-            onChange={(evento) =>
-              cambiar("descripcion_cabys", evento.target.value)
-            }
-            error={errorDe("descripcion_cabys")}
-          />
-        </div>
-      </fieldset>
+  const detalle = valores.detalle.trim();
+  const precio = valores.precio_unitario.trim();
 
-      <fieldset className={forma.grupo}>
-        <legend className={forma.leyenda}>En la factura</legend>
-        <div className={forma.campos}>
-          <Campo
-            name="detalle"
-            etiqueta="Detalle"
-            autoComplete="off"
-            ayuda="Como sale en la línea de la factura"
-            value={valores.detalle}
-            onChange={(evento) => cambiar("detalle", evento.target.value)}
-            error={errorDe("detalle")}
-          />
-          <Seleccion
-            name="unidad_medida"
-            etiqueta="Unidad de medida"
-            opciones={OPCIONES_DE_UNIDAD}
-            value={valores.unidad_medida}
-            onChange={(evento) => cambiar("unidad_medida", evento.target.value)}
-          />
-          <div className={forma.dos}>
+  return (
+    <div className={forma.conVista}>
+      <form
+        action={enviar}
+        onSubmit={alEnviar}
+        noValidate
+        className={forma.formulario}
+      >
+        <fieldset className={forma.grupo}>
+          <legend className={forma.leyenda}>Código CAByS</legend>
+          <div className={forma.campos}>
+            <BusquedaDeCabys elegido={valores.codigo_cabys} alElegir={elegir} />
             <Campo
-              name="precio_unitario"
-              etiqueta="Precio unitario"
-              inputMode="decimal"
+              name="codigo_cabys"
+              etiqueta="Código"
+              inputMode="numeric"
               autoComplete="off"
-              ayuda="Sin separador de miles, como 45,50"
-              value={valores.precio_unitario}
+              ayuda="13 dígitos. Se llena al elegir un resultado; si Hacienda no responde, escríbalo"
+              value={valores.codigo_cabys}
               onChange={(evento) =>
-                cambiar("precio_unitario", evento.target.value)
+                cambiar("codigo_cabys", evento.target.value)
               }
-              error={errorDe("precio_unitario")}
+              error={errorDe("codigo_cabys")}
             />
-            <Seleccion
-              name="moneda"
-              etiqueta="Moneda"
-              opciones={OPCIONES_DE_MONEDA}
-              value={valores.moneda}
-              onChange={(evento) => cambiar("moneda", evento.target.value)}
+            <Campo
+              name="descripcion_cabys"
+              etiqueta="Descripción del código"
+              autoComplete="off"
+              ayuda="La del catálogo de Hacienda"
+              value={valores.descripcion_cabys}
+              onChange={(evento) =>
+                cambiar("descripcion_cabys", evento.target.value)
+              }
+              error={errorDe("descripcion_cabys")}
             />
           </div>
-        </div>
-      </fieldset>
+        </fieldset>
 
-      <div className={forma.pie}>
-        <Boton type="submit" variante="principal" disabled={guardando}>
-          {guardando ? "Guardando…" : "Guardar servicio"}
-        </Boton>
+        <fieldset className={forma.grupo}>
+          <legend className={forma.leyenda}>En la factura</legend>
+          <div className={forma.campos}>
+            <Campo
+              name="detalle"
+              etiqueta="Detalle"
+              autoComplete="off"
+              ayuda="Como sale en la línea de la factura"
+              value={valores.detalle}
+              onChange={(evento) => cambiar("detalle", evento.target.value)}
+              error={errorDe("detalle")}
+            />
+            <Seleccion
+              name="unidad_medida"
+              etiqueta="Unidad de medida"
+              opciones={OPCIONES_DE_UNIDAD}
+              value={valores.unidad_medida}
+              onChange={(evento) =>
+                cambiar("unidad_medida", evento.target.value)
+              }
+            />
+            <div className={forma.dos}>
+              <Campo
+                name="precio_unitario"
+                etiqueta="Precio unitario"
+                inputMode="decimal"
+                autoComplete="off"
+                ayuda="Sin separador de miles, como 45,50"
+                value={valores.precio_unitario}
+                onChange={(evento) =>
+                  cambiar("precio_unitario", evento.target.value)
+                }
+                error={errorDe("precio_unitario")}
+              />
+              <Seleccion
+                name="moneda"
+                etiqueta="Moneda"
+                opciones={OPCIONES_DE_MONEDA}
+                value={valores.moneda}
+                onChange={(evento) => cambiar("moneda", evento.target.value)}
+              />
+            </div>
+          </div>
+        </fieldset>
+
+        <div className={forma.pie}>
+          <Boton type="submit" variante="principal" disabled={guardando}>
+            {guardando ? "Guardando…" : "Guardar servicio"}
+          </Boton>
+        </div>
+        {estado.error && respuestaVigente ? (
+          <Aviso>{estado.error}</Aviso>
+        ) : null}
+      </form>
+      <div className={forma.vista}>
+        <Plancha
+          semilla={valores.codigo_cabys.trim() || SELLO_DE_LA_APP}
+          pie="Así sale una unidad del servicio en la factura."
+        >
+          <Factura
+            lineas={
+              detalle || precio
+                ? [
+                    {
+                      detalle: detalle || "Detalle del servicio",
+                      cantidad: `1 ${valores.unidad_medida}`,
+                      total: precio ? `${valores.moneda} ${precio}` : undefined,
+                    },
+                  ]
+                : undefined
+            }
+          />
+        </Plancha>
       </div>
-      {estado.error && respuestaVigente ? <Aviso>{estado.error}</Aviso> : null}
-    </form>
+    </div>
   );
 }
