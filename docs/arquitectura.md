@@ -33,7 +33,7 @@ supabase/
   templates/    el correo del enlace de entrada
   tests/        pruebas de base de datos con pgTAP
   seed.sql      datos inventados para desarrollo
-integracion/    pruebas de la cola de trabajos contra Supabase local, con Vitest
+integracion/    pruebas contra Supabase local, con Vitest
 pruebas/        recorridos con Playwright y la API pública de Hacienda simulada
 scripts/        npm run setup (levanta Supabase local y escribe .env.local) y npm run trabajos (cron local)
 ```
@@ -72,6 +72,7 @@ Si un trabajo agota sus reintentos, el comprobante pasa a `error` con el detalle
 - `eventos_comprobante`: bitácora de cada cambio de estado y de cada llamada a Hacienda que trae algo nuevo o falla.
 - `entregas`: cada correo enviado: comprobante, tipo (comprobante o respuesta), destinatario, estado e identificador del proveedor.
 - `tipos_cambio`: fecha, venta, compra y fuente (API de Hacienda o escrito a mano). El de Hacienda es uno por día para todos y solo lo escribe el servidor; el escrito a mano lleva el emisor y vale solo para él ([decisión 0017](decisiones/0017-tipo-de-cambio-del-dia.md)).
+- `recepciones_simuladas`: lo que recibió el simulador: clave, emisor, XML firmado y cuándo llegó. Solo la usa el servidor, y al borrar un emisor se borran las suyas ([decisión 0002](decisiones/0002-sdk-detras-de-un-adaptador.md)).
 
 Los montos se guardan como `numeric(18,5)`, igual que en el Anexo: 13 enteros y 5 decimales. En el código pasan por el módulo de montos ([decisión 0003](decisiones/0003-montos-con-aritmetica-decimal.md)).
 
@@ -125,6 +126,12 @@ La meta es WCAG 2.2 AA en los recorridos principales. Cada pantalla se entrega c
 | Ambiente de pruebas | Un envío real | Workflow manual de GitHub Actions, cuando haya credenciales |
 
 Que el simulador acepte un comprobante no prueba que Hacienda lo acepte. Lo que sí se comprueba sin credenciales es que el XML cumple el XSD que Hacienda publica y que la firma tiene la estructura correcta.
+
+Las pruebas de contrato están en `src/hacienda/contrato-de-la-pasarela.test.ts`. `npm test` las corre contra el simulador y salta las del SDK, porque faltan las credenciales. Para correr las dos se escriben siete variables en un archivo `.env.contrato`, que git ignora: `CONTRATO_USUARIO`, `CONTRATO_CONTRASENA`, `CONTRATO_LLAVE` (la ruta del .p12), `CONTRATO_PIN`, `CONTRATO_TIPO_IDENTIFICACION`, `CONTRATO_IDENTIFICACION` y `CONTRATO_ACTIVIDAD`. Cada corrida envía dos facturas de cien dólares al ambiente de pruebas, con la sucursal 999 y la terminal 99999:
+
+```bash
+node --env-file=.env.contrato node_modules/vitest/vitest.mjs run src/hacienda/contrato-de-la-pasarela.test.ts
+```
 
 ## Entornos
 
