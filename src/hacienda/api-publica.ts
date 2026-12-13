@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { PATRON_CABYS } from "@/dominio/cabys";
+import type { Monto } from "@/dominio/montos";
+import { leerTipoDeCambio } from "@/dominio/tipo-de-cambio";
 
 // Consultas a la API pública de Hacienda (https://api.hacienda.go.cr/docs).
 // Hacienda bloquea la IP diez minutos si se pasa el límite de solicitudes, y la API
@@ -137,5 +139,49 @@ export async function buscarEnCabys(texto: string): Promise<BusquedaEnCabys> {
       codigo: resultado.codigo,
       descripcion: limpiar(resultado.descripcion),
     })),
+  };
+}
+
+export type ConsultaDelTipoDeCambio =
+  | { ok: true; dia: string; venta: Monto; compra: Monto }
+  | { ok: false; motivo: "sin-respuesta" };
+
+const esquemaValorDelDia = z.object({
+  fecha: z.iso.date(),
+  valor: z.number(),
+});
+const esquemaTipoDeCambio = z.object({
+  venta: esquemaValorDelDia,
+  compra: esquemaValorDelDia,
+});
+
+/**
+ * El tipo de cambio de referencia del dólar que Hacienda publica hoy, con el día que
+ * dice la respuesta. Quien llama compara ese día con el que necesita.
+ */
+export async function consultarTipoDeCambio(): Promise<ConsultaDelTipoDeCambio> {
+  const respuesta = await pedir("/indicadores/tc/dolar");
+  if (!respuesta?.ok) {
+    return { ok: false, motivo: "sin-respuesta" };
+  }
+
+  const datos = esquemaTipoDeCambio.safeParse(
+    await respuesta.json().catch(() => null),
+  );
+  // Cada valor trae su fecha. Con dos distintas no se sabe de qué día es la pareja.
+  if (!datos.success || datos.data.venta.fecha !== datos.data.compra.fecha) {
+    return { ok: false, motivo: "sin-respuesta" };
+  }
+
+  const venta = leerTipoDeCambio(String(datos.data.venta.valor));
+  const compra = leerTipoDeCambio(String(datos.data.compra.valor));
+  if (!venta.ok || !compra.ok) {
+    return { ok: false, motivo: "sin-respuesta" };
+  }
+  return {
+    ok: true,
+    dia: datos.data.venta.fecha,
+    venta: venta.monto,
+    compra: compra.monto,
   };
 }
