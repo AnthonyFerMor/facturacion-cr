@@ -48,13 +48,17 @@ const VARIABLES = [
 const hayCredenciales = VARIABLES.every((nombre) => process.env[nombre]);
 
 function simulador(): Implementacion {
+  const llave = generarLlaveDePrueba({ pin: "4821" });
+  // El reloj se detiene después de generar la llave. Al revés, el certificado podría
+  // empezar a valer un segundo después de la hora detenida, y el SDK no firmaría con él.
+  vi.useFakeTimers({ toFake: ["Date"] });
   return {
     pasarela: crearPasarelaSimulada(recepcionesEnMemoria()),
     firmante: {
       tipo: "01",
       numero: "100000042",
       actividad: "620100",
-      llave: generarLlaveDePrueba({ pin: "4821" }),
+      llave,
       pin: "4821",
     },
     async esperar() {
@@ -155,9 +159,6 @@ function contrato(crear: () => Implementacion) {
 }
 
 describe("contrato de la pasarela: simulador", () => {
-  beforeAll(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-  });
   afterAll(() => {
     vi.useRealTimers();
   });
