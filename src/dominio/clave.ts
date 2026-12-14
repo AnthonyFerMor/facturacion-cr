@@ -11,8 +11,14 @@ const TERMINAL = /^(?!00000)\d{5}$/;
 // 09 es factura de exportación y 03, nota de crédito: los tipos que emite la app.
 const TIPO_DE_COMPROBANTE = /^(09|03)$/;
 
+/** El tipo de la factura de exportación, dentro del consecutivo. */
+export const TIPO_EXPORTACION = "09";
+
 const DIGITOS_DEL_NUMERO = 10;
 const NUMERO_MAXIMO = 9_999_999_999;
+
+/** El número del primer comprobante, como va en el consecutivo: se cuenta desde 1 (decisión 0006). */
+export const PRIMER_NUMERO = "1".padStart(DIGITOS_DEL_NUMERO, "0");
 
 export type ResultadoConsecutivo =
   | { ok: true; consecutivo: string }

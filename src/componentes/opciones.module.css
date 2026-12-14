@@ -14,6 +14,7 @@
   border: 1px solid var(--linea-fuerte);
   border-radius: var(--radio-control);
   background: var(--hoja);
+  font: 400 var(--letra-etiqueta) var(--sans);
   text-align: left;
   cursor: pointer;
   transition:
@@ -34,6 +35,7 @@
 /* La elegida se distingue por el borde y por su texto, no solo por el color. */
 .opcion[aria-pressed="true"] {
   border-color: var(--acento);
+  background: var(--acento-fondo);
   box-shadow: inset 0 0 0 1px var(--acento);
 }
 

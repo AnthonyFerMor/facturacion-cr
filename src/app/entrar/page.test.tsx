@@ -26,11 +26,11 @@ async function renderizarEntrar(parametros: Record<string, string>) {
   return new Response(prelude).text();
 }
 
-/** El texto de los elementos con role="alert" que trae la pantalla. */
+/** El texto de los elementos con role="alert" que trae la pantalla, sin su marcado. */
 function alertas(html: string) {
   return Array.from(
-    html.matchAll(/<p [^>]*role="alert"[^>]*>([^<]*)<\/p>/g),
-    ([, texto]) => texto,
+    html.matchAll(/<p [^>]*role="alert"[^>]*>(.*?)<\/p>/g),
+    ([, contenido]) => contenido.replace(/<[^>]*>/g, ""),
   );
 }
 

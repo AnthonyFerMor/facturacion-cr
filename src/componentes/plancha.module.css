@@ -1,0 +1,42 @@
+/* La plancha verde: el único lugar de la pantalla con color a fondo. Un sello grande se
+   asoma por abajo y encima se apoya el papel. */
+.plancha {
+  --sello-tinta: var(--plancha-tinta);
+  --sello-tinta-2: var(--plancha-tinta-2);
+  --sello-trazo: 1.7;
+
+  position: relative;
+  display: grid;
+  gap: var(--e4);
+  min-width: 0;
+  margin: 0;
+  padding: var(--e5) var(--e5) 88px;
+  overflow: hidden;
+  border-radius: var(--radio-tarjeta);
+  background: var(--plancha);
+  color: var(--sobre-acento);
+}
+
+.fondo {
+  position: absolute;
+  right: -140px;
+  bottom: -330px;
+  width: 640px;
+}
+
+.contenido,
+.pie {
+  position: relative;
+  min-width: 0;
+}
+
+/* El pie va arriba del papel: abajo quedaría encima del dibujo. */
+.pie {
+  font: 400 var(--letra-nota) var(--sans);
+}
+
+@media (max-width: 480px) {
+  .plancha {
+    padding: var(--e4) var(--e4) 72px;
+  }
+}

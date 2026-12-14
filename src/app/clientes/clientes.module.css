@@ -1,3 +1,17 @@
 .texto {
   color: var(--texto-2);
 }
+
+/* El sello de cada cliente, para ubicarlo de un vistazo. */
+.cliente {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--e3);
+}
+
+.sello {
+  --sello-trazo: 18;
+
+  width: 40px;
+}

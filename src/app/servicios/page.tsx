@@ -6,7 +6,7 @@ import { Aviso } from "@/componentes/aviso";
 import { EnlaceBoton } from "@/componentes/boton";
 import { Listado } from "@/componentes/listado";
 import { Pagina } from "@/componentes/pagina";
-import { Tabla } from "@/componentes/tabla";
+import { Celda, Fila, Tabla } from "@/componentes/tabla";
 import { Vacio } from "@/componentes/vacio";
 import { unidadDeServicio } from "@/dominio/unidades-de-medida";
 import { codigoDeLectura, registrarError } from "@/servidor/registro";
@@ -92,21 +92,21 @@ async function ListaDeServicios() {
         </thead>
         <tbody>
           {servicios.map((servicio) => (
-            <tr key={servicio.id}>
-              <td>
+            <Fila key={servicio.id}>
+              <Celda>
                 <Link href={`/servicios/${servicio.id}`}>
                   {servicio.detalle}
                 </Link>
-              </td>
-              <td>{servicio.codigo_cabys}</td>
-              <td>
+              </Celda>
+              <Celda etiqueta="CAByS">{servicio.codigo_cabys}</Celda>
+              <Celda etiqueta="Unidad">
                 {unidadDeServicio(servicio.unidad_medida)?.nombre ??
                   servicio.unidad_medida}
-              </td>
-              <td data-alinear="derecha">
+              </Celda>
+              <Celda cifra>
                 {precioConMoneda(servicio.precio_unitario, servicio.moneda)}
-              </td>
-            </tr>
+              </Celda>
+            </Fila>
           ))}
         </tbody>
       </Tabla>

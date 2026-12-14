@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { seccionDe } from "./secciones";
 
-// La pestaña marcada le dice a quien usa la app dónde está. Si una pantalla de alta
+// La sección marcada le dice a quien usa la app dónde está. Si una pantalla de alta
 // o de edición no marcara su sección, la barra diría que no está en ninguna.
 describe("seccionDe", () => {
   it("marca la sección de su propia lista", () => {

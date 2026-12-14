@@ -1,9 +1,9 @@
-/** Las secciones de la app, en el orden de las pestañas. */
+/** Las secciones de la app, en el orden de la barra. */
 export const SECCIONES = [
-  { ruta: "/", nombre: "Inicio" },
-  { ruta: "/clientes", nombre: "Clientes" },
-  { ruta: "/servicios", nombre: "Servicios" },
-  { ruta: "/emisor", nombre: "Emisor" },
+  { ruta: "/", nombre: "Inicio", icono: "inicio" },
+  { ruta: "/clientes", nombre: "Clientes", icono: "clientes" },
+  { ruta: "/servicios", nombre: "Servicios", icono: "servicios" },
+  { ruta: "/emisor", nombre: "Emisor", icono: "emisor" },
 ] as const;
 
 export type RutaDeSeccion = (typeof SECCIONES)[number]["ruta"];
@@ -20,7 +20,7 @@ function esDe(ruta: string, base: string): boolean {
 
 /**
  * La sección a la que pertenece una ruta: el alta y la edición de un cliente son
- * de Clientes. Una ruta que no es de ninguna sección no marca ninguna pestaña.
+ * de Clientes. Una ruta que no es de ninguna sección no marca ninguna.
  */
 export function seccionDe(ruta: string): RutaDeSeccion | undefined {
   const otra = Object.entries(OTRAS_RUTAS).find(([base]) => esDe(ruta, base));

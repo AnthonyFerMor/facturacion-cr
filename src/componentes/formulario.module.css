@@ -1,34 +1,62 @@
-/* La disposición de un formulario de una columna. Los grupos quedan más separados
-   entre sí que los campos de un mismo grupo. */
-.formulario {
+/* El formulario a la izquierda y, al lado, cómo va quedando en la factura. */
+.conVista {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  align-items: start;
   gap: var(--e8);
   width: 100%;
-  max-width: 480px;
+}
+
+.vista {
+  position: sticky;
+  top: var(--e12);
+  min-width: 0;
+}
+
+.conVista .formulario {
+  max-width: none;
+}
+
+/* Cada grupo de campos es una tarjeta. */
+.formulario {
+  display: grid;
+  gap: var(--e4);
+  width: 100%;
+  max-width: var(--ancho-formulario);
 }
 
 .grupo {
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: var(--e6);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--hoja);
+  box-shadow: var(--sombra-hoja);
 }
 
+/* Flotante, la leyenda queda adentro de la tarjeta: el navegador la pone sobre el borde. */
 .leyenda {
+  float: left;
+  width: 100%;
   margin-bottom: var(--e4);
   padding: 0;
-  font: 500 var(--letra-seccion) var(--serif);
+  font: 600 var(--letra-seccion) var(--sans);
+  font-stretch: var(--ancho-titulo);
 }
 
 .campos {
   display: grid;
-  gap: var(--e4);
+  clear: both;
+  gap: var(--e5);
 }
 
-/* Dos campos lado a lado. Cada uno conserva su alto: si uno muestra un error, el
-   otro no se estira. */
-.dos {
+/* Dos campos cortos lado a lado. Cada uno conserva su alto: si uno muestra un error, el
+   otro no se estira. `par` los apila en un teléfono; `dos` no, porque caben. */
+.dos,
+.par {
   display: grid;
+  clear: both;
   grid-template-columns: 1fr 1fr;
   align-items: start;
   gap: var(--e4);
@@ -39,4 +67,26 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--e4);
+  padding-top: var(--e2);
+}
+
+@media (max-width: 1180px) {
+  .conVista {
+    grid-template-columns: minmax(0, var(--ancho-formulario));
+  }
+
+  .vista {
+    position: static;
+  }
+}
+
+@media (max-width: 480px) {
+  .grupo {
+    padding: var(--e4);
+  }
+
+  .par {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e5);
+  }
 }

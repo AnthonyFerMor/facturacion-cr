@@ -1,59 +1,63 @@
-/* La pantalla de entrada es una hoja sobre el fondo, con su membrete. */
+/* A la izquierda se entra; a la derecha, lo que la app produce: una factura. */
 .pagina {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: var(--e6) var(--e4);
 }
 
-.hoja {
+.entrada {
+  display: grid;
+  align-content: center;
+  justify-self: center;
+  gap: var(--e8);
   width: 100%;
-  max-width: 400px;
-  display: grid;
-  gap: var(--e6);
-  padding: var(--e10);
-  background: var(--hoja);
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-hoja);
-  box-shadow: var(--sombra-hoja);
+  max-width: 480px;
+  padding: var(--e8);
 }
 
-.membrete {
+.presentacion {
   display: grid;
-  gap: var(--e1);
-  padding-bottom: var(--e4);
-  border-bottom: 1px solid var(--regla);
+  justify-items: start;
+  gap: var(--e3);
 }
 
-.marca {
-  font: 500 var(--letra-marca) var(--serif);
+.lema {
+  margin-top: var(--e8);
+  font: 600 var(--letra-lema) var(--sans);
+  font-stretch: var(--ancho-titulo);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .descripcion {
-  font: 400 var(--letra-nota) var(--sans);
-  color: var(--texto-3);
+  max-width: 40ch;
+  color: var(--texto-2);
+}
+
+.hoja {
+  display: grid;
+  gap: var(--e5);
+  padding: var(--e6);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--hoja);
+  box-shadow: var(--sombra-hoja);
 }
 
 .cabeza {
   display: grid;
-  gap: var(--e2);
+  gap: var(--e1);
 }
 
 .titulo {
-  font: 500 var(--letra-titulo) var(--serif);
+  font: 600 22px/28px var(--sans);
+  font-stretch: var(--ancho-titulo);
 }
 
 /* Un correo largo se parte en vez de salirse de la hoja. */
 .texto {
   color: var(--texto-2);
   overflow-wrap: anywhere;
-}
-
-.aviso {
-  padding: var(--e3) var(--e4);
-  border: 1px solid var(--mal-linea);
-  border-radius: var(--radio-control);
-  background: var(--mal-suave);
 }
 
 .formulario {
@@ -64,11 +68,37 @@
 .enviado {
   display: grid;
   justify-items: start;
-  gap: var(--e6);
+  gap: var(--e5);
 }
 
-@media (max-width: 480px) {
-  .hoja {
-    padding: var(--e6);
+/* La plancha llega hasta los bordes de la ventana y el papel queda centrado. */
+.muestra {
+  display: grid;
+}
+
+.muestra > figure {
+  grid-template-columns: minmax(0, 480px);
+  align-content: center;
+  justify-content: center;
+  border-radius: 0;
+}
+
+@media (max-width: 900px) {
+  .pagina {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .entrada {
+    padding: var(--e8) var(--e4);
+  }
+
+  .lema {
+    margin-top: var(--e4);
+    font: 600 var(--letra-titulo) var(--sans);
+    font-stretch: var(--ancho-titulo);
+  }
+
+  .muestra > figure {
+    padding: var(--e6) var(--e4) 88px;
   }
 }

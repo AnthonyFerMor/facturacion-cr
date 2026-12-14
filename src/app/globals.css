@@ -1,37 +1,47 @@
 /* Valores del diseño (docs/diseno.md). Todo lo demás los usa desde acá. */
 :root {
-  /* Superficies y texto: grises apenas fríos, como el papel bajo luz de oficina.
-     Cada pantalla es una hoja blanca sobre el escritorio. */
-  --escritorio: #e9ebee;
+  /* Superficies y texto: grises con apenas verde, del lado de la tinta. Las hojas y las
+     tarjetas son blancas sobre el fondo. */
+  --fondo: #f2f5f3;
   --hoja: #ffffff;
-  --elevado: #f3f4f6;
-  --texto: #16181d;
-  --texto-2: #4a505c;
-  --texto-3: #646a76;
-  --linea: rgba(22, 24, 29, 0.1);
-  --linea-fuerte: rgba(22, 24, 29, 0.18);
-  /* La raya que cierra un membrete o el encabezado de una tabla, como en un libro. */
-  --regla: var(--texto);
+  --elevado: #eaefec;
+  --texto: #13201a;
+  --texto-2: #44524b;
+  --texto-3: #5a6861;
+  --linea: rgba(19, 32, 26, 0.1);
+  --linea-fuerte: rgba(19, 32, 26, 0.2);
   /* El borde de un campo tiene contraste de 3:1 con la hoja: es lo único que lo delimita. */
-  --borde-campo: #868b95;
+  --borde-campo: #7f8c85;
 
-  /* Un solo acento: el azul de tinta. El ícono (icon.svg) repite este valor,
-     porque un SVG suelto no lee las propiedades de la página. */
-  --acento: #1b3c9e;
-  --acento-fuerte: #17337f;
-  --acento-suave: rgba(27, 60, 158, 0.18);
+  /* Un solo acento: el verde de la tinta de billetes y timbres. El ícono (icon.svg) y el
+     PDF (documento.tsx) repiten este valor, porque no leen las propiedades de la página. */
+  --acento: #0f5a41;
+  --acento-fuerte: #0a4431;
+  --acento-suave: rgba(15, 90, 65, 0.2);
+  --acento-fondo: #e4efe9;
   --sobre-acento: #ffffff;
+
+  /* La segunda tinta. Solo va en el dibujo del sello, nunca en un texto ni en un control. */
+  --guayaba: #d4552a;
+
+  /* La plancha verde donde se apoya la factura, y las dos tintas del sello sobre ella. */
+  --plancha: #0b3a2b;
+  --plancha-tinta: #3f8a6c;
+  --plancha-tinta-2: #e07a50;
+  /* Más claras en el timbre, que es chico. */
+  --timbre-tinta: #4fa583;
+  --timbre-tinta-2: #f0875c;
 
   /* Estados. Los tonos "tinta" son para texto. */
   --ok: #16a34a;
   --ok-tinta: #166534;
   --mal: #dc2626;
-  --mal-tinta: #b91c1c;
-  --mal-suave: rgba(185, 28, 28, 0.03);
-  --mal-linea: rgba(185, 28, 28, 0.25);
+  --mal-tinta: #b42318;
+  --mal-suave: #fdf3f2;
+  --mal-linea: rgba(180, 35, 24, 0.28);
   --espera: #d97706;
-  --neutro: #a3a3a3;
-  --barra-desplazamiento: #c4c4c4;
+  --neutro: #94a09a;
+  --barra-desplazamiento: #bcc6c1;
 
   /* Espacios: múltiplos de 4 px. */
   --e1: 4px;
@@ -45,37 +55,43 @@
   --e12: 48px;
   --e14: 56px;
 
-  /* Tipografía: tamaño e interlineado de cada papel. */
+  /* Tipografía: tamaño e interlineado de cada papel. Los títulos usan la misma familia,
+     más ancha (`font-stretch`), que hay que repetir después de cada `font`. */
   --sans: var(--fuente-sans), sans-serif;
-  --serif: var(--fuente-serif), serif;
   --mono: var(--fuente-mono), monospace;
-  --letra-nota: 12px/16px;
-  --letra-etiqueta: 13px/20px;
-  --letra-base: 14px/20px;
-  --letra-campo-tactil: 16px/20px;
-  --letra-marca: 20px/24px;
-  --letra-seccion: 20px/28px;
+  --ancho-titulo: 112%;
+  --letra-nota: 13px/20px;
+  --letra-parte: 12px/16px;
+  --letra-etiqueta: 14px/20px;
+  --letra-base: 15px/24px;
+  --letra-campo: 15px/24px;
+  --letra-campo-tactil: 16px/24px;
+  --letra-marca: 17px/24px;
+  --letra-seccion: 17px/24px;
   --letra-cifra: 24px/28px;
   --letra-titulo: 32px/40px;
-  --letra-membrete: 36px/40px;
+  --letra-lema: 40px/44px;
   --letra-numero: 18px/24px;
 
-  --alto-barra: 64px;
-  --alto-pestana: 40px;
-  --ancho-pagina: 1264px;
-  --alto-control: 36px;
-  --alto-control-ancho: 44px;
-  --alto-fila: 48px;
-  --alto-area: 80px;
-  --radio-control: 6px;
-  --radio-pestana: 6px;
-  --radio-hoja: 4px;
-  --sombra-hoja: 0 1px 2px rgba(22, 24, 29, 0.06);
+  --alto-barra: 56px;
+  --alto-navegacion: 60px;
+  --ancho-barra: 248px;
+  --ancho-contenido: 1120px;
+  --ancho-formulario: 560px;
+  --alto-control: 40px;
+  --alto-control-ancho: 48px;
+  --alto-fila: 64px;
+  --alto-area: 96px;
+  --radio-papel: 4px;
+  --radio-control: 8px;
+  --radio-tarjeta: 12px;
+  --sombra-hoja: 0 1px 2px rgba(11, 35, 26, 0.05);
+  --sombra-papel: 0 16px 40px rgba(4, 22, 15, 0.28);
   --curva: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* La flecha de una lista desplegable (chevron-down de lucide). El trazo repite
      --texto-3, porque un SVG dentro de una URL no lee las propiedades de la página. */
-  --icono-desplegar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23646a76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --icono-desplegar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235a6861' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --rapido: 150ms;
 }
 
@@ -88,11 +104,19 @@ html {
   scrollbar-width: thin;
 }
 
+/* En un teléfono las secciones van fijas abajo: al pasar con el teclado, el navegador
+   deja el control enfocado por encima de ellas. */
+@media (max-width: 900px) {
+  html {
+    scroll-padding-bottom: calc(var(--alto-navegacion) + var(--e4));
+  }
+}
+
 body {
   margin: 0;
   font: 400 var(--letra-base) var(--sans);
   color: var(--texto);
-  background: var(--escritorio);
+  background: var(--fondo);
 }
 
 ::selection {
@@ -111,15 +135,19 @@ p {
   margin: 0;
 }
 
-/* Los títulos son de la hoja: van en la letra del papel. */
 h1,
 h2 {
-  font-family: var(--serif);
-  font-weight: 500;
+  font-weight: 600;
+  text-wrap: balance;
 }
 
 a {
   color: inherit;
+}
+
+/* La cruz del navegador para vaciar una búsqueda viene azul. */
+[type="search"]::-webkit-search-cancel-button {
+  filter: grayscale(1);
 }
 
 button,

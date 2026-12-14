@@ -1,0 +1,159 @@
+.papel {
+  display: grid;
+  gap: var(--e6);
+  padding: var(--e6);
+  border-radius: var(--radio-papel);
+  background: var(--hoja);
+  box-shadow: var(--sombra-papel);
+  color: var(--texto);
+  font: 400 var(--letra-etiqueta) var(--sans);
+}
+
+.cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--e5);
+}
+
+.emisor {
+  display: grid;
+  gap: var(--e2);
+}
+
+.tipo,
+.dato {
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-3);
+  overflow-wrap: anywhere;
+}
+
+/* El sello en un timbre: verde, con el borde picado como una estampilla. El círculo que
+   se repite recorta los dientes y el rectángulo del centro tapa los de adentro. */
+.timbre {
+  --diente: 3px;
+  --sello-tinta: var(--timbre-tinta);
+  --sello-tinta-2: var(--timbre-tinta-2);
+  --sello-trazo: 8;
+
+  width: 92px;
+  padding: 10px;
+  background: var(--plancha);
+  mask:
+    radial-gradient(var(--diente), #0000 98%, #000) round
+      calc(-1.5 * var(--diente)) calc(-1.5 * var(--diente)) /
+      calc(3 * var(--diente)) calc(3 * var(--diente)),
+    linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 3 * var(--diente))
+      calc(100% - 3 * var(--diente));
+}
+
+.persona {
+  min-width: 0;
+}
+
+.nombre {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.nombreGrande {
+  margin-bottom: var(--e1);
+  font: 600 22px/28px var(--sans);
+  font-stretch: var(--ancho-titulo);
+  overflow-wrap: anywhere;
+}
+
+.bloque {
+  display: grid;
+  gap: var(--e1);
+}
+
+.encabezado,
+.linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--e4);
+  padding: var(--e2) 0;
+}
+
+/* La raya firme bajo el encabezado, como en un libro de cuentas. */
+.encabezado {
+  border-bottom: 1px solid var(--texto);
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-3);
+}
+
+.linea {
+  border-bottom: 1px solid var(--linea);
+}
+
+.detalle {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cantidad {
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-3);
+}
+
+.cifra {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.totales {
+  text-align: right;
+}
+
+.total {
+  font: 600 26px/32px var(--sans);
+  font-stretch: var(--ancho-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+.enBlanco {
+  display: grid;
+  gap: var(--e2);
+  padding: var(--e1) 0;
+}
+
+.renglon {
+  height: 8px;
+  border-radius: 2px;
+  background: var(--elevado);
+}
+
+.largo {
+  width: 72%;
+}
+
+.medio {
+  width: 48%;
+}
+
+.corto {
+  width: 32%;
+}
+
+.cifra.renglon {
+  width: 56px;
+}
+
+@media (max-width: 480px) {
+  .papel {
+    gap: var(--e5);
+    padding: var(--e4);
+  }
+
+  .cabeza {
+    gap: var(--e3);
+  }
+
+  .timbre {
+    width: 76px;
+    padding: 8px;
+  }
+}

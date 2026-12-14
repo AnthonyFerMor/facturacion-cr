@@ -13,9 +13,9 @@
 
 /* El campo de archivo ocupa el alto de los demás; su botón se ve como los botones
    secundarios de la app y no como el del navegador. */
-.archivo {
+.archivo[type="file"] {
   padding-left: var(--e1);
-  line-height: var(--alto-control);
+  line-height: calc(var(--alto-control) - 2px);
 }
 
 .archivo::file-selector-button {
@@ -23,15 +23,52 @@
   margin-right: var(--e3);
   padding: 0 var(--e3);
   border: 1px solid var(--linea-fuerte);
-  border-radius: var(--radio-control);
-  background: var(--hoja);
+  border-radius: 6px;
+  background: var(--elevado);
   color: var(--texto);
   font: 500 var(--letra-etiqueta) var(--sans);
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .archivo[type="file"] {
+    line-height: calc(var(--alto-control-ancho) - 2px);
+  }
 }
 
 @media (hover: hover) {
   .archivo::file-selector-button:hover {
     background: var(--elevado);
   }
+}
+
+.cuidado {
+  display: grid;
+  gap: var(--e4);
+  padding: var(--e6);
+  border-radius: var(--radio-tarjeta);
+  background: var(--acento-fondo);
+}
+
+.cuidadoTitulo {
+  font: 600 var(--letra-seccion) var(--sans);
+  font-stretch: var(--ancho-titulo);
+}
+
+.puntos {
+  display: grid;
+  gap: var(--e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.puntos li {
+  display: flex;
+  gap: var(--e3);
+}
+
+.puntos svg {
+  margin-top: var(--e1);
+  color: var(--acento);
 }

@@ -69,7 +69,7 @@ async function renderizarServicios(respuesta: Respuesta) {
 /** Cuántas filas tiene el cuerpo de la tabla. */
 function filas(html: string) {
   const cuerpo = /<tbody>(.*)<\/tbody>/s.exec(html)?.[1] ?? "";
-  return cuerpo.match(/<tr>/g)?.length ?? 0;
+  return cuerpo.match(/<tr[ >]/g)?.length ?? 0;
 }
 
 describe("lista de servicios", () => {
