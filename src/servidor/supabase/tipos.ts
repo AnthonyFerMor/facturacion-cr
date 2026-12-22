@@ -545,10 +545,12 @@ export type Database = {
           consecutivo: string | null;
           creado_en: string;
           emisor_actividad_economica: string | null;
+          emisor_codigo_postal: string | null;
           emisor_correo: string | null;
           emisor_id: string;
           emisor_nombre: string | null;
           emisor_numero_identificacion: string | null;
+          emisor_otras_senas: string | null;
           emisor_tipo_identificacion: string | null;
           estado: string;
           fecha_emision: string | null;
