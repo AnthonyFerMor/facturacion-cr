@@ -213,6 +213,33 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
         </fieldset>
 
         <fieldset className={forma.grupo}>
+          <legend className={forma.leyenda}>Dirección</legend>
+          <div className={forma.campos}>
+            <Campo
+              name="codigo_postal"
+              etiqueta="Código postal"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              ayuda="5 dígitos: provincia, cantón y distrito"
+              value={valores.codigo_postal}
+              onChange={(evento) =>
+                cambiar("codigo_postal", evento.target.value)
+              }
+              error={errorDe("codigo_postal")}
+            />
+            <Campo
+              name="otras_senas"
+              etiqueta="Otras señas"
+              autoComplete="street-address"
+              ayuda="Hacienda la pide en cada factura, lo más exacta posible"
+              value={valores.otras_senas}
+              onChange={(evento) => cambiar("otras_senas", evento.target.value)}
+              error={errorDe("otras_senas")}
+            />
+          </div>
+        </fieldset>
+
+        <fieldset className={forma.grupo}>
           <legend className={forma.leyenda}>Actividad económica</legend>
           <div className={forma.campos}>
             <ActividadesDeHacienda

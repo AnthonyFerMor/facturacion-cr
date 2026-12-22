@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FacturaElectronicaExportacion xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaExportacion" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaExportacion FacturaElectronicaExportacion_V4.4.xsd">
+  <Clave>50631122615580000004299999999099999999999100000000</Clave>
+  <ProveedorSistemas>155800000042</ProveedorSistemas>
+  <CodigoActividadEmisor>6201.0</CodigoActividadEmisor>
+  <NumeroConsecutivo>99999999099999999999</NumeroConsecutivo>
+  <FechaEmision>2026-12-31T23:59:59-06:00</FechaEmision>
+  <Emisor>
+    <Nombre>Persona de Ejemplo</Nombre>
+    <Identificacion>
+      <Tipo>03</Tipo>
+      <Numero>155800000042</Numero>
+    </Identificacion>
+    <Ubicacion>
+      <Provincia>6</Provincia>
+      <Canton>12</Canton>
+      <Distrito>01</Distrito>
+      <OtrasSenas>Casa sin número</OtrasSenas>
+    </Ubicacion>
+    <CorreoElectronico>persona@ejemplo.test</CorreoElectronico>
+  </Emisor>
+  <Receptor>
+    <Nombre>Cliente Ejemplo Inc.</Nombre>
+    <Identificacion>
+      <Tipo>05</Tipo>
+      <Numero>A1</Numero>
+    </Identificacion>
+    <CorreoElectronico>cliente@ejemplo.test</CorreoElectronico>
+  </Receptor>
+  <CondicionVenta>01</CondicionVenta>
+  <DetalleServicio>
+    <LineaDetalle>
+      <NumeroLinea>1</NumeroLinea>
+      <CodigoCABYS>8314300000000</CodigoCABYS>
+      <Cantidad>1</Cantidad>
+      <UnidadMedida>Os</UnidadMedida>
+      <Detalle>Servicio más caro</Detalle>
+      <PrecioUnitario>9999999999.99998</PrecioUnitario>
+      <MontoTotal>9999999999.99998</MontoTotal>
+      <SubTotal>9999999999.99998</SubTotal>
+      <Impuesto>
+        <Codigo>01</Codigo>
+        <CodigoTarifaIVA>10</CodigoTarifaIVA>
+        <Tarifa>0</Tarifa>
+        <Monto>0</Monto>
+      </Impuesto>
+      <MontoTotalLinea>9999999999.99998</MontoTotalLinea>
+    </LineaDetalle>
+    <LineaDetalle>
+      <NumeroLinea>2</NumeroLinea>
+      <CodigoCABYS>8314300000000</CodigoCABYS>
+      <Cantidad>1</Cantidad>
+      <UnidadMedida>Os</UnidadMedida>
+      <Detalle>Servicio más barato</Detalle>
+      <PrecioUnitario>0.00001</PrecioUnitario>
+      <MontoTotal>0.00001</MontoTotal>
+      <SubTotal>0.00001</SubTotal>
+      <Impuesto>
+        <Codigo>01</Codigo>
+        <CodigoTarifaIVA>10</CodigoTarifaIVA>
+        <Tarifa>0</Tarifa>
+        <Monto>0</Monto>
+      </Impuesto>
+      <MontoTotalLinea>0.00001</MontoTotalLinea>
+    </LineaDetalle>
+  </DetalleServicio>
+  <ResumenFactura>
+    <CodigoTipoMoneda>
+      <CodigoMoneda>USD</CodigoMoneda>
+      <TipoCambio>0.00001</TipoCambio>
+    </CodigoTipoMoneda>
+    <TotalServExentos>9999999999.99999</TotalServExentos>
+    <TotalExento>9999999999.99999</TotalExento>
+    <TotalVenta>9999999999.99999</TotalVenta>
+    <TotalVentaNeta>9999999999.99999</TotalVentaNeta>
+    <TotalDesgloseImpuesto>
+      <Codigo>01</Codigo>
+      <CodigoTarifaIVA>10</CodigoTarifaIVA>
+      <TotalMontoImpuesto>0</TotalMontoImpuesto>
+    </TotalDesgloseImpuesto>
+    <TotalImpuesto>0</TotalImpuesto>
+    <MedioPago>
+      <TipoMedioPago>04</TipoMedioPago>
+      <TotalMedioPago>9999999999.99999</TotalMedioPago>
+    </MedioPago>
+    <TotalComprobante>9999999999.99999</TotalComprobante>
+  </ResumenFactura>
+</FacturaElectronicaExportacion>

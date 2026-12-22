@@ -60,10 +60,12 @@ export type Database = {
           consecutivo: string | null;
           creado_en: string;
           emisor_actividad_economica: string | null;
+          emisor_codigo_postal: string | null;
           emisor_correo: string | null;
           emisor_id: string;
           emisor_nombre: string | null;
           emisor_numero_identificacion: string | null;
+          emisor_otras_senas: string | null;
           emisor_tipo_identificacion: string | null;
           estado: string;
           fecha_emision: string | null;
@@ -93,10 +95,12 @@ export type Database = {
           consecutivo?: string | null;
           creado_en?: string;
           emisor_actividad_economica?: string | null;
+          emisor_codigo_postal?: string | null;
           emisor_correo?: string | null;
           emisor_id?: string;
           emisor_nombre?: string | null;
           emisor_numero_identificacion?: string | null;
+          emisor_otras_senas?: string | null;
           emisor_tipo_identificacion?: string | null;
           estado?: string;
           fecha_emision?: string | null;
@@ -125,10 +129,12 @@ export type Database = {
           consecutivo?: string | null;
           creado_en?: string;
           emisor_actividad_economica?: string | null;
+          emisor_codigo_postal?: string | null;
           emisor_correo?: string | null;
           emisor_id?: string;
           emisor_nombre?: string | null;
           emisor_numero_identificacion?: string | null;
+          emisor_otras_senas?: string | null;
           emisor_tipo_identificacion?: string | null;
           estado?: string;
           fecha_emision?: string | null;
@@ -245,11 +251,13 @@ export type Database = {
         Row: {
           actividad_economica: string;
           ambiente: string;
+          codigo_postal: string | null;
           correo: string;
           creado_en: string;
           id: string;
           nombre: string;
           numero_identificacion: string;
+          otras_senas: string | null;
           sucursal: string;
           terminal: string;
           tipo_identificacion: string;
@@ -259,11 +267,13 @@ export type Database = {
         Insert: {
           actividad_economica: string;
           ambiente?: string;
+          codigo_postal?: string | null;
           correo: string;
           creado_en?: string;
           id?: string;
           nombre: string;
           numero_identificacion: string;
+          otras_senas?: string | null;
           sucursal?: string;
           terminal?: string;
           tipo_identificacion: string;
@@ -272,11 +282,13 @@ export type Database = {
         Update: {
           actividad_economica?: string;
           ambiente?: string;
+          codigo_postal?: string | null;
           correo?: string;
           creado_en?: string;
           id?: string;
           nombre?: string;
           numero_identificacion?: string;
+          otras_senas?: string | null;
           sucursal?: string;
           terminal?: string;
           tipo_identificacion?: string;
@@ -533,10 +545,12 @@ export type Database = {
           consecutivo: string | null;
           creado_en: string;
           emisor_actividad_economica: string | null;
+          emisor_codigo_postal: string | null;
           emisor_correo: string | null;
           emisor_id: string;
           emisor_nombre: string | null;
           emisor_numero_identificacion: string | null;
+          emisor_otras_senas: string | null;
           emisor_tipo_identificacion: string | null;
           estado: string;
           fecha_emision: string | null;

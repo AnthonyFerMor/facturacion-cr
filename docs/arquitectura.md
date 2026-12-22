@@ -55,17 +55,17 @@ Estados: `borrador`, `en_cola`, `enviado`, `aceptado`, `rechazado` y `error`. La
 5. Trabajo `consultar`. Pide el estado con esperas cada vez más largas. Hacienda tiene tres horas para responder (artículo 11 de la resolución MH-DGT-RES-0027-2024); pasado ese plazo el trabajo sigue consultando una vez por hora durante un día. Cuando llega la respuesta, guarda `clave_respuesta.xml`, pasa el comprobante a `aceptado` o `rechazado` y crea `entregar_respuesta`.
 6. Un comprobante rechazado no tiene validez. Se corrige y se emite uno nuevo que lo referencia con el código 16 de la nota 9 del Anexo, «Sustituye comprobante electrónico rechazado», sin nota de crédito (artículo 19 del reglamento).
 
-La clave de 50 dígitos se calcula en `dominio/clave` con datos que ya están guardados: cédula del emisor, fecha, consecutivo, situación y código de seguridad. El trabajo `enviar` la escribe en la columna `clave` al armar el XML.
+La clave de 50 dígitos se calcula en `dominio/clave` con datos que ya están guardados: cédula del emisor, fecha, consecutivo, situación y código de seguridad. Se escribe en la columna `clave` después de guardar el XML firmado: si un comprobante tiene clave, su archivo existe.
 
 Si un trabajo agota sus reintentos, el comprobante pasa a `error` con el detalle, y desde la pantalla se puede reintentar con la misma clave y el mismo XML. Un consecutivo no se abandona ni se reutiliza. La cola está descrita en la [decisión 0004](decisiones/0004-cola-de-trabajos-en-postgres.md).
 
 ## Datos
 
-- `emisores`: usuario dueño (cada usuario tiene un solo emisor), tipo y número de identificación (únicos), nombre, correo, actividad económica, sucursal y terminal por defecto, y ambiente (`simulado` o `pruebas`). Las políticas RLS de todas las tablas filtran por el emisor del usuario.
+- `emisores`: usuario dueño (cada usuario tiene un solo emisor), tipo y número de identificación (únicos), nombre, correo, dirección (código postal y otras señas, [decisión 0020](decisiones/0020-direccion-condicion-de-venta-y-medio-de-pago.md)), actividad económica, sucursal y terminal por defecto, y ambiente (`simulado` o `pruebas`). Las políticas RLS de todas las tablas filtran por el emisor del usuario.
 - `credenciales_hacienda`: por emisor y ambiente, el usuario, la contraseña, la llave .p12 y el PIN, cifrados, y el vencimiento del certificado. No tiene políticas para usuarios: solo la lee el servidor.
 - `clientes`: emisor, identificación, nombre, correo y otras señas. Por ahora la identificación es siempre del tipo 05, «Extranjero No Domiciliado», con un número de hasta 20 letras y números. Quien crea un cliente no manda de qué emisor es: la base pone el del usuario con `emisor_actual()`, la misma función con la que comparan las políticas RLS.
 - `servicios`: emisor, detalle, código CAByS con la descripción con que se eligió, unidad de medida, precio unitario y moneda. Acepta solo códigos de servicios, las unidades de servicio de la nota 15 y dólares o colones ([decisión 0013](decisiones/0013-servicios-cabys-y-moneda.md)). Como en `clientes`, la base pone el emisor con `emisor_actual()`.
-- `comprobantes`: tipo (09 exportación, 03 nota de crédito y, si se hace la última etapa, 01 factura), consecutivo, clave, situación, fecha de emisión, código de seguridad, moneda, tipo de cambio, totales, copia de emisor y receptor, referencia (para nota de crédito y reemisión), estado, rutas de los archivos y mensaje de Hacienda.
+- `comprobantes`: tipo (09 exportación, 03 nota de crédito y, si se hace la última etapa, 01 factura), consecutivo, clave, situación, fecha de emisión, código de seguridad, moneda, tipo de cambio, totales, copia de emisor y receptor, referencia (para nota de crédito y reemisión), estado y mensaje de Hacienda.
 - `lineas_comprobante`: código CAByS, cantidad, unidad, precio, impuesto y montos de cada línea.
 - `consecutivos`: emisor, ambiente, tipo, sucursal, terminal y último número usado.
 - `trabajos`: tipo, comprobante, estado, intentos, próximo intento, hasta cuándo lo tiene tomado un procesador y último error.
@@ -76,7 +76,7 @@ Si un trabajo agota sus reintentos, el comprobante pasa a `error` con el detalle
 
 Los montos se guardan como `numeric(18,5)`, igual que en el Anexo: 13 enteros y 5 decimales. En el código pasan por el módulo de montos ([decisión 0003](decisiones/0003-montos-con-aritmetica-decimal.md)).
 
-Los archivos van a un bucket privado de Supabase Storage, en `emisor/ambiente/año/mes/`, con los nombres que fija la nota 3 del Anexo: `clave.xml`, `clave_respuesta.xml` y `clave.pdf`. Se conservan cinco años (artículo 22 del reglamento) y se descargan con URLs firmadas de corta duración. El ZIP del mes se arma al pedirlo y se transmite por partes, porque una función de Vercel no puede responder más de 4,5 MB de una vez.
+Los archivos van a `comprobantes`, un bucket privado de Supabase Storage que crea una migración, en `emisor/ambiente/año/mes/`, con los nombres que fija la nota 3 del Anexo: `clave.xml`, `clave_respuesta.xml` y `clave.pdf`. La ruta no se guarda: sale de los datos del comprobante. El bucket no tiene políticas, así que una sesión no llega a ningún archivo. Se conservan cinco años (artículo 22 del reglamento) y se descargan con URLs firmadas de corta duración. El ZIP del mes se arma al pedirlo y se transmite por partes, porque una función de Vercel no puede responder más de 4,5 MB de una vez.
 
 ## Fechas
 
