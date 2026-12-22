@@ -55,7 +55,7 @@ const dobles = vi.hoisted(() => ({ crearClienteSupabase: vi.fn() }));
 vi.mock("@/servidor/supabase/cliente", () => ({
   crearClienteSupabase: dobles.crearClienteSupabase,
 }));
-// El marco de la página (pestañas y «Salir») tiene sus propias consultas y no es
+// El marco de la página (secciones y «Salir») tiene sus propias consultas y no es
 // lo que se prueba acá.
 vi.mock("@/componentes/pagina", () => ({
   Pagina: ({ children }: { children: ReactNode }) => children,
@@ -166,7 +166,7 @@ describe("inicio", () => {
     );
   });
 
-  it("con el emisor guardado muestra su membrete y las cifras", async () => {
+  it("con el emisor guardado muestra su nombre, su factura y las cifras", async () => {
     const html = await renderizarInicio();
 
     expect(html).toContain(EMISOR.nombre);

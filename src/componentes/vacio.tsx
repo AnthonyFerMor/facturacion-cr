@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Sello } from "./sello";
 import estilos from "./vacio.module.css";
 
 /**
@@ -15,8 +16,13 @@ export function Vacio({
 }) {
   return (
     <div className={estilos.vacio}>
-      <h2 className={estilos.titulo}>{titulo}</h2>
-      {children}
+      <div className={estilos.lugar}>
+        <Sello semilla="" />
+      </div>
+      <div className={estilos.texto}>
+        <h2 className={estilos.titulo}>{titulo}</h2>
+        {children}
+      </div>
     </div>
   );
 }

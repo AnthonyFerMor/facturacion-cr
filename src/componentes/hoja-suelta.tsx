@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 
 import estilos from "./hoja-suelta.module.css";
+import { Marca } from "./marca";
+import { SELLO_DE_LA_APP } from "./roseta";
+import { Sello } from "./sello";
 
 /**
- * Una pantalla fuera del marco de la app (sin barra ni pestañas): una hoja sola
- * sobre el fondo, con el membrete, el título, una explicación y sus acciones. No
+ * Una pantalla fuera del marco de la app (sin la barra): una hoja sola
+ * sobre la plancha verde, con la marca, el título, una explicación y sus acciones. No
  * lee la sesión, así que sirve también dentro de un componente de cliente, como la
  * pantalla de error.
  */
@@ -19,8 +22,11 @@ export function HojaSuelta({
 }) {
   return (
     <main className={estilos.pagina}>
+      <div className={estilos.fondo}>
+        <Sello semilla={SELLO_DE_LA_APP} />
+      </div>
       <div className={estilos.hoja}>
-        <p className={estilos.marca}>Facturación CR</p>
+        <Marca />
         <div className={estilos.cabeza}>
           <h1 className={estilos.titulo}>{titulo}</h1>
           <p className={estilos.texto}>{texto}</p>

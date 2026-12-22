@@ -1,17 +1,20 @@
 "use client";
 
-import { useActionState, useId, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 
 import { Aviso } from "@/componentes/aviso";
 import { Boton } from "@/componentes/boton";
 import { Campo } from "@/componentes/campo";
+import { Factura } from "@/componentes/factura";
 import forma from "@/componentes/formulario.module.css";
-import { Membrete } from "@/componentes/membrete";
 import { Opciones } from "@/componentes/opciones";
+import { Plancha } from "@/componentes/plancha";
+import { SELLO_DE_LA_APP } from "@/componentes/roseta";
 import { Seleccion } from "@/componentes/seleccion";
 import { sinRespuesta } from "@/componentes/sin-respuesta";
 import { useFormulario } from "@/componentes/use-formulario";
 import { AMBIENTES } from "@/dominio/ambientes";
+import { PRIMER_NUMERO, TIPO_EXPORTACION } from "@/dominio/clave";
 import {
   TIPOS_DE_IDENTIFICACION,
   tipoDeIdentificacion,
@@ -97,7 +100,6 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
   const [respuesta, setRespuesta] = useState<Respuesta | null>(null);
   const [consultando, iniciarConsulta] = useTransition();
   const [cambioElAmbiente, setCambioElAmbiente] = useState(false);
-  const idVista = useId();
 
   const { valores, errorDe, respuestaVigente } = formulario;
   const tipo = tipoDeIdentificacion(valores.tipo_identificacion);
@@ -134,7 +136,7 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
   }
 
   return (
-    <div className={estilos.disposicion}>
+    <div className={forma.conVista}>
       <form
         action={enviar}
         onSubmit={formulario.alEnviar}
@@ -148,27 +150,29 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
         <fieldset className={forma.grupo}>
           <legend className={forma.leyenda}>Identificación</legend>
           <div className={forma.campos}>
-            <Seleccion
-              name="tipo_identificacion"
-              etiqueta="Tipo de identificación"
-              opciones={OPCIONES_DE_TIPO}
-              value={valores.tipo_identificacion}
-              onChange={(evento) =>
-                cambiar("tipo_identificacion", evento.target.value)
-              }
-            />
-            <Campo
-              name="numero_identificacion"
-              etiqueta="Número"
-              inputMode="numeric"
-              autoComplete="off"
-              ayuda={tipo?.formato}
-              value={valores.numero_identificacion}
-              onChange={(evento) =>
-                cambiar("numero_identificacion", evento.target.value)
-              }
-              error={errorDe("numero_identificacion")}
-            />
+            <div className={forma.par}>
+              <Seleccion
+                name="tipo_identificacion"
+                etiqueta="Tipo de identificación"
+                opciones={OPCIONES_DE_TIPO}
+                value={valores.tipo_identificacion}
+                onChange={(evento) =>
+                  cambiar("tipo_identificacion", evento.target.value)
+                }
+              />
+              <Campo
+                name="numero_identificacion"
+                etiqueta="Número"
+                inputMode="numeric"
+                autoComplete="off"
+                ayuda={tipo?.formato}
+                value={valores.numero_identificacion}
+                onChange={(evento) =>
+                  cambiar("numero_identificacion", evento.target.value)
+                }
+                error={errorDe("numero_identificacion")}
+              />
+            </div>
             <div className={estilos.consulta}>
               <Boton onClick={consultar} disabled={consultando}>
                 {consultando ? "Consultando…" : "Consultar en Hacienda"}
@@ -185,7 +189,7 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
 
         <fieldset className={forma.grupo}>
           <legend className={forma.leyenda}>Nombre y correo</legend>
-          <div className={forma.campos}>
+          <div className={forma.par}>
             <Campo
               name="nombre"
               etiqueta="Nombre"
@@ -301,23 +305,36 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
           <Aviso>{estado.error}</Aviso>
         ) : null}
       </form>
-      <aside className={estilos.vista} aria-labelledby={idVista}>
-        <p id={idVista} className={estilos.vistaTitulo}>
-          Así sale en sus facturas
-        </p>
-        <div className={estilos.papel}>
-          <Membrete
-            nombre={valores.nombre.trim() || "Nombre del emisor"}
-            datos={datosDelMembrete(valores)}
+      <div className={forma.vista}>
+        <Plancha
+          semilla={valores.numero_identificacion.trim() || SELLO_DE_LA_APP}
+          pie="Así sale en sus facturas. El sello sale de los dígitos de su identificación."
+        >
+          <Factura
+            emisor={{
+              nombre: valores.nombre.trim() || "Nombre del emisor",
+              datos: datosDelEmisor(valores),
+              identificacion: valores.numero_identificacion.trim(),
+            }}
+            numero={[
+              { digitos: valores.sucursal || "···", nombre: "sucursal" },
+              { digitos: valores.terminal || "···", nombre: "terminal" },
+              {
+                digitos: TIPO_EXPORTACION,
+                nombre: "exportación",
+                destacada: true,
+              },
+              { digitos: PRIMER_NUMERO, nombre: "número, desde 1" },
+            ]}
           />
-        </div>
-      </aside>
+        </Plancha>
+      </div>
     </div>
   );
 }
 
-/** Lo que va debajo del nombre en el membrete, con lo que ya está escrito. */
-function datosDelMembrete(valores: ValoresDelEmisor) {
+/** Lo que va debajo del nombre en la factura, con lo que ya está escrito. */
+function datosDelEmisor(valores: ValoresDelEmisor) {
   const tipo = tipoDeIdentificacion(valores.tipo_identificacion);
   const numero = valores.numero_identificacion.trim();
   const actividad = valores.actividad_economica.trim();

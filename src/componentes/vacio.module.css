@@ -1,20 +1,46 @@
+/* Una tarjeta con el lugar del sello marcado, como un papel que falta llenar. */
 .vacio {
   display: grid;
-  justify-items: start;
-  gap: var(--e3);
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--e8);
   width: 100%;
-  max-width: 480px;
+  padding: var(--e8);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--hoja);
+  box-shadow: var(--sombra-hoja);
+}
+
+.texto {
+  display: grid;
+  justify-items: start;
+  gap: var(--e2);
+  max-width: 52ch;
 }
 
 .titulo {
-  font: 500 var(--letra-seccion) var(--serif);
+  font: 600 var(--letra-seccion) var(--sans);
+  font-stretch: var(--ancho-titulo);
 }
 
-.vacio p {
+.texto p {
   color: var(--texto-2);
 }
 
 /* El texto y el botón son dos cosas: el botón queda un poco más abajo. */
-.vacio p + * {
-  margin-top: var(--e1);
+.texto p + * {
+  margin-top: var(--e3);
+}
+
+@media (max-width: 640px) {
+  .vacio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e4);
+    padding: var(--e5);
+  }
+
+  .lugar {
+    width: 64px;
+  }
 }

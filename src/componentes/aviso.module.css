@@ -1,6 +1,21 @@
 .aviso {
+  display: flex;
+  align-items: start;
+  gap: var(--e3);
+  width: 100%;
+  max-width: var(--ancho-formulario);
   padding: var(--e3) var(--e4);
   border: 1px solid var(--mal-linea);
   border-radius: var(--radio-control);
   background: var(--mal-suave);
+}
+
+/* El ícono queda a la altura del primer renglón. */
+.aviso svg {
+  margin-top: 4px;
+  color: var(--mal-tinta);
+}
+
+.texto {
+  min-width: 0;
 }

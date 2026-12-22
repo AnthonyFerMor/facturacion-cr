@@ -4,6 +4,7 @@
 }
 
 .titulo {
+  font: 400 var(--letra-nota) var(--sans);
   color: var(--texto-2);
 }
 
@@ -28,12 +29,13 @@
 
 .nombre {
   grid-row: 2;
-  font: 400 var(--letra-nota) var(--sans);
+  font: 400 var(--letra-parte) var(--sans);
   color: var(--texto-3);
 }
 
 .parte[data-destacada] .digitos {
   color: var(--acento);
+  font-weight: 500;
 }
 
 @media (max-width: 640px) {

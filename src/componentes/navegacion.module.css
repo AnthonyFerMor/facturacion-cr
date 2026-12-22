@@ -1,0 +1,76 @@
+.secciones {
+  display: grid;
+  align-content: start;
+  gap: var(--e1);
+}
+
+.seccion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 var(--e2);
+  border: 1px solid transparent;
+  border-radius: var(--radio-control);
+  color: var(--texto-2);
+  text-decoration: none;
+  transition:
+    background-color var(--rapido) var(--curva),
+    color var(--rapido) var(--curva);
+}
+
+@media (hover: hover) {
+  .seccion:not([aria-current]):hover {
+    background: var(--elevado);
+    color: var(--texto);
+  }
+}
+
+/* La actual se distingue por la superficie y el peso, además del color del ícono. */
+.seccion[aria-current] {
+  border-color: var(--linea);
+  background: var(--hoja);
+  box-shadow: var(--sombra-hoja);
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.seccion[aria-current] svg {
+  color: var(--acento);
+}
+
+@media (max-width: 900px) {
+  .secciones {
+    position: fixed;
+    z-index: 1;
+    inset: auto 0 0;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    align-content: stretch;
+    gap: 0;
+    height: calc(var(--alto-navegacion) + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--e2) env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--linea);
+    background: var(--hoja);
+  }
+
+  .seccion {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--e1);
+    height: 100%;
+    padding: 0;
+    border: 0;
+    font: 400 var(--letra-parte) var(--sans);
+  }
+
+  .seccion[aria-current] {
+    box-shadow: none;
+    color: var(--acento);
+    font-weight: 600;
+  }
+
+  .seccion:focus-visible {
+    outline-offset: -4px;
+  }
+}

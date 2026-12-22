@@ -341,6 +341,36 @@ export type Database = {
           },
         ];
       };
+      recepciones_simuladas: {
+        Row: {
+          clave: string;
+          emisor_id: string;
+          recibido_en: string;
+          xml: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clave: string;
+          emisor_id: string;
+          recibido_en: string;
+          xml: string;
+        };
+        Update: {
+          clave?: string;
+          emisor_id?: string;
+          recibido_en?: string;
+          xml?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recepciones_simuladas_emisor_id_fkey";
+            columns: ["emisor_id"];
+            isOneToOne: false;
+            referencedRelation: "emisores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       servicios: {
         Row: {
           codigo_cabys: string;

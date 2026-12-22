@@ -1,24 +1,22 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { Aviso } from "@/componentes/aviso";
 import { EnlaceBoton } from "@/componentes/boton";
 import { Estado } from "@/componentes/estado";
-import { Membrete } from "@/componentes/membrete";
-import { NumeroPartido } from "@/componentes/numero-partido";
+import { Factura } from "@/componentes/factura";
+import { Icono, type NombreDeIcono } from "@/componentes/icono";
 import { Pagina } from "@/componentes/pagina";
+import { Plancha } from "@/componentes/plancha";
+import { SELLO_DE_LA_APP } from "@/componentes/roseta";
 import { Vacio } from "@/componentes/vacio";
+import { PRIMER_NUMERO, TIPO_EXPORTACION } from "@/dominio/clave";
 import { tipoDeIdentificacion } from "@/dominio/identificacion";
 import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { crearClienteSupabase } from "@/servidor/supabase/cliente";
 
 import estilos from "./inicio.module.css";
-
-// En el número de 20 dígitos, el tipo de comprobante de la factura de exportación
-// (docs/producto.md). El número cuenta desde 1 (decisión 0006).
-const TIPO_EXPORTACION = "09";
-const PRIMER_NUMERO = "0000000001";
 
 export default function Inicio() {
   return (
@@ -77,30 +75,14 @@ async function Archivo() {
   return (
     <div className={estilos.archivo}>
       {emisor ? (
-        <Membrete
-          comoTitulo
-          nombre={emisor.nombre}
-          datos={[
-            `${tipoDeIdentificacion(emisor.tipo_identificacion)?.nombre ?? "Identificación"} ${emisor.numero_identificacion}`,
-            `Actividad ${emisor.actividad_economica}`,
-            emisor.correo,
-          ]}
-          aparte={
-            <NumeroPartido
-              titulo="Numeración de sus facturas de exportación"
-              partes={[
-                { digitos: emisor.sucursal, nombre: "sucursal" },
-                { digitos: emisor.terminal, nombre: "terminal" },
-                {
-                  digitos: TIPO_EXPORTACION,
-                  nombre: "exportación",
-                  destacada: true,
-                },
-                { digitos: PRIMER_NUMERO, nombre: "número, desde 1" },
-              ]}
-            />
-          }
-        />
+        <div className={estilos.cabeza}>
+          <h1 className={estilos.titulo}>{emisor.nombre}</h1>
+          <ul className={estilos.datos}>
+            {datosDelEmisor(emisor).map((dato) => (
+              <li key={dato}>{dato}</li>
+            ))}
+          </ul>
+        </div>
       ) : (
         <>
           <h1 className={estilos.titulo}>Inicio</h1>
@@ -116,82 +98,131 @@ async function Archivo() {
         </>
       )}
 
-      <section className={estilos.indice}>
-        <h2 className={estilos.seccion}>Su archivo</h2>
-        <ul className={estilos.filas}>
-          <Fila
-            href="/clientes"
-            nombre="Clientes del exterior"
-            nota="Las personas y empresas a las que les factura"
-            cifra={clientes.count}
-            accion="Ver clientes"
-          />
-          <Fila
-            href="/servicios"
-            nombre="Servicios"
-            nota="Lo que factura, con su código CAByS y su precio"
-            cifra={servicios.count}
-            accion="Ver servicios"
-          />
-          <li>
-            <Link href="/emisor" className={estilos.fila}>
-              <span className={estilos.texto}>
-                <span className={estilos.nombre}>Datos del emisor</span>
-                <span className={estilos.nota}>
-                  Salen en el encabezado de cada factura
-                </span>
-              </span>
-              <span className={estilos.estado}>
-                {emisor ? (
-                  <Estado tono="ok">Guardados</Estado>
-                ) : (
-                  <Estado tono="neutro">Sin guardar</Estado>
-                )}
-              </span>
-              <span className={estilos.accion}>
-                {emisor ? "Editar" : "Crear"}
-              </span>
-            </Link>
-          </li>
-          <li>
-            <Link href="/credenciales" className={estilos.fila}>
-              <span className={estilos.texto}>
-                <span className={estilos.nombre}>Credenciales de Hacienda</span>
-                <span className={estilos.nota}>
-                  Con ellas se firman y se envían las facturas
-                </span>
-              </span>
+      <div className={estilos.columnas}>
+        <section className={estilos.indice}>
+          <h2 className={estilos.seccion}>Lo que lleva cada factura</h2>
+          <ul className={estilos.filas}>
+            <Fila
+              href="/emisor"
+              icono="emisor"
+              nombre="Datos del emisor"
+              nota="Salen en el encabezado"
+            >
+              {emisor ? (
+                <Estado tono="ok">Guardados</Estado>
+              ) : (
+                <Estado tono="neutro">Sin guardar</Estado>
+              )}
+            </Fila>
+            <Fila
+              href="/clientes"
+              icono="clientes"
+              nombre="Clientes del exterior"
+              nota="Las personas y empresas a las que les factura"
+            >
+              <span className={estilos.cifra}>{clientes.count}</span>
+            </Fila>
+            <Fila
+              href="/servicios"
+              icono="servicios"
+              nombre="Servicios"
+              nota="Lo que factura, con su código CAByS y su precio"
+            >
+              <span className={estilos.cifra}>{servicios.count}</span>
+            </Fila>
+            <Fila
+              href="/credenciales"
+              icono="credenciales"
+              nombre="Credenciales de Hacienda"
+              nota="Con ellas se firman y se envían las facturas"
+            >
               <span className={estilos.accion}>Cargar</span>
-            </Link>
-          </li>
-        </ul>
-      </section>
+            </Fila>
+          </ul>
+        </section>
+
+        <Plancha
+          semilla={emisor?.numero_identificacion ?? SELLO_DE_LA_APP}
+          pie={
+            emisor
+              ? "Así empieza cada factura suya. El sello sale de los dígitos de su identificación. La pantalla para emitir todavía está en desarrollo."
+              : "El papel de la factura. Se llena con los datos del emisor."
+          }
+        >
+          <Factura
+            emisor={
+              emisor
+                ? {
+                    nombre: emisor.nombre,
+                    datos: datosDelEmisor(emisor),
+                    identificacion: emisor.numero_identificacion,
+                  }
+                : undefined
+            }
+            numero={
+              emisor
+                ? [
+                    { digitos: emisor.sucursal, nombre: "sucursal" },
+                    { digitos: emisor.terminal, nombre: "terminal" },
+                    {
+                      digitos: TIPO_EXPORTACION,
+                      nombre: "exportación",
+                      destacada: true,
+                    },
+                    { digitos: PRIMER_NUMERO, nombre: "número, desde 1" },
+                  ]
+                : undefined
+            }
+          />
+        </Plancha>
+      </div>
     </div>
   );
 }
 
+/** Lo que va debajo del nombre, en el título y en la factura. */
+function datosDelEmisor(emisor: {
+  tipo_identificacion: string;
+  numero_identificacion: string;
+  actividad_economica: string;
+  correo: string;
+}) {
+  const tipo = tipoDeIdentificacion(emisor.tipo_identificacion);
+  return [
+    `${tipo?.nombre ?? "Identificación"} ${emisor.numero_identificacion}`,
+    `Actividad ${emisor.actividad_economica}`,
+    emisor.correo,
+  ];
+}
+
+/** Un renglón del índice: lleva a su pantalla y a la derecha dice en qué está. */
 function Fila({
   href,
+  icono,
   nombre,
   nota,
-  cifra,
-  accion,
+  children,
 }: {
   href: string;
+  icono: NombreDeIcono;
   nombre: string;
   nota: string;
-  cifra: number | null;
-  accion: string;
+  children: ReactNode;
 }) {
   return (
     <li>
       <Link href={href} className={estilos.fila}>
+        <span className={estilos.icono}>
+          <Icono nombre={icono} />
+        </span>
         <span className={estilos.texto}>
           <span className={estilos.nombre}>{nombre}</span>
           <span className={estilos.nota}>{nota}</span>
         </span>
-        <span className={estilos.cifra}>{cifra}</span>
-        <span className={estilos.accion}>{accion}</span>
+        <span className={estilos.estado}>{children}</span>
+        <span className={estilos.seguir}>
+          <Icono nombre="seguir" />
+        </span>
       </Link>
     </li>
   );

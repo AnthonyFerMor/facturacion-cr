@@ -1,7 +1,7 @@
-/* La lista ocupa el ancho de la hoja. Arriba, cuántos hay y la acción para crear. */
+/* La lista ocupa el ancho de la pantalla. Arriba, cuántos hay y la acción para crear. */
 .listado {
   display: grid;
-  gap: var(--e4);
+  gap: var(--e3);
   width: 100%;
 }
 

@@ -1,27 +1,36 @@
-/* La misma hoja sobre el fondo que la pantalla de entrada. */
+/* La misma plancha que la pantalla de entrada, con la hoja en el centro. */
 .pagina {
-  min-height: 100dvh;
+  --sello-tinta: var(--plancha-tinta);
+  --sello-tinta-2: var(--plancha-tinta-2);
+  --sello-trazo: 1.4;
+
+  position: relative;
   display: grid;
   place-items: center;
+  min-height: 100dvh;
   padding: var(--e6) var(--e4);
+  overflow: hidden;
+  background: var(--plancha);
+}
+
+.fondo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 920px;
+  transform: translate(-50%, -50%);
 }
 
 .hoja {
-  width: 100%;
-  max-width: 440px;
+  position: relative;
   display: grid;
   gap: var(--e6);
-  padding: var(--e10);
+  width: 100%;
+  max-width: 440px;
+  padding: var(--e8);
+  border-radius: var(--radio-papel);
   background: var(--hoja);
-  border: 1px solid var(--linea);
-  border-radius: var(--radio-hoja);
-  box-shadow: var(--sombra-hoja);
-}
-
-.marca {
-  padding-bottom: var(--e4);
-  border-bottom: 1px solid var(--regla);
-  font: 500 var(--letra-marca) var(--serif);
+  box-shadow: var(--sombra-papel);
 }
 
 .cabeza {
@@ -30,7 +39,8 @@
 }
 
 .titulo {
-  font: 500 var(--letra-titulo) var(--serif);
+  font: 600 26px/32px var(--sans);
+  font-stretch: var(--ancho-titulo);
 }
 
 .texto {
