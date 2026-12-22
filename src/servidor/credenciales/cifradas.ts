@@ -1,10 +1,11 @@
-// Guarda las credenciales de Hacienda de un emisor, cifradas (decisión 0005). La
-// tabla no tiene permisos ni políticas para usuarios: se escribe con la llave de
-// servicio, que salta RLS.
+// Guarda las credenciales de Hacienda de un emisor, cifradas, y las abre para firmar
+// (decisión 0005). La tabla no tiene permisos ni políticas para usuarios: se escribe y se
+// lee con la llave de servicio, que salta RLS.
 
 import type { Ambiente } from "@/dominio/ambientes";
+import type { LlaveAbierta } from "@/hacienda/firma";
 
-import { type Contexto, cifrar } from "../cifrado";
+import { type Contexto, cifrar, descifrar } from "../cifrado";
 import { crearClienteDeServicio } from "../supabase/servicio";
 
 /** Un emisor leído con la sesión de su dueño: RLS solo devuelve el propio. */
@@ -53,4 +54,38 @@ export async function guardarCifradas(
       { onConflict: "emisor_id,ambiente" },
     );
   return error ? { ok: false, codigo: error.code } : { ok: true };
+}
+
+/**
+ * La llave y el PIN de un emisor en un ambiente, descifrados en memoria, o `null` si no
+ * cargó credenciales. No comprueba de quién es el emisor: eso ya lo hizo quien pide la
+ * firma. Una falla de la base o del descifrado se lanza, sin ningún dato en el mensaje.
+ */
+export async function abrirLlave(
+  emisor: EmisorPropio,
+): Promise<LlaveAbierta | null> {
+  const { data, error } = await crearClienteDeServicio()
+    .from("credenciales_hacienda")
+    .select("llave, pin")
+    .eq("emisor_id", emisor.id)
+    .eq("ambiente", emisor.ambiente)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`No se pudo leer la llave del emisor: ${error.code}`);
+  }
+  if (!data) {
+    return null;
+  }
+  const abierto = (campo: "llave" | "pin") => {
+    const resultado = descifrar(data[campo], {
+      emisor: emisor.id,
+      ambiente: emisor.ambiente,
+      campo,
+    });
+    if (!resultado.ok) {
+      throw new Error(`No se pudo descifrar ${campo}: ${resultado.motivo}`);
+    }
+    return resultado.valor;
+  };
+  return { llave: abierto("llave"), pin: abierto("pin").toString("utf8") };
 }

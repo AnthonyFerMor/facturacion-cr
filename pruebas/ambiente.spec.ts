@@ -26,6 +26,10 @@ test("el emisor empieza en simulado, pasa a pruebas y sigue ahí al recargar", a
     await pagina
       .getByRole("textbox", { name: "Nombre", exact: true })
       .fill("Recorrido del ambiente");
+    await pagina.getByRole("textbox", { name: "Código postal" }).fill("11501");
+    await pagina
+      .getByRole("textbox", { name: "Otras señas" })
+      .fill("Calle inventada, casa 42");
     await pagina
       .getByRole("textbox", { name: "Código de actividad" })
       .fill("6201.0");

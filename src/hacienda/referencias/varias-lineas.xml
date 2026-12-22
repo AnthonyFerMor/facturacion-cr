@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FacturaElectronicaExportacion xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaExportacion" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaExportacion FacturaElectronicaExportacion_V4.4.xsd">
+  <Clave>50610122600310100004200200003090000000128187654321</Clave>
+  <ProveedorSistemas>3101000042</ProveedorSistemas>
+  <CodigoActividadEmisor>7410.0</CodigoActividadEmisor>
+  <NumeroConsecutivo>00200003090000000128</NumeroConsecutivo>
+  <FechaEmision>2026-12-10T23:30:00-06:00</FechaEmision>
+  <Emisor>
+    <Nombre>Taller Núñez &amp; Asociados S.R.L.</Nombre>
+    <Identificacion>
+      <Tipo>02</Tipo>
+      <Numero>3101000042</Numero>
+    </Identificacion>
+    <Ubicacion>
+      <Provincia>4</Provincia>
+      <Canton>01</Canton>
+      <Distrito>03</Distrito>
+      <OtrasSenas>Edificio &lt;Ejemplo&gt;, segundo piso</OtrasSenas>
+    </Ubicacion>
+    <CorreoElectronico>taller@ejemplo.test</CorreoElectronico>
+  </Emisor>
+  <Receptor>
+    <Nombre>Boréal &amp; Fils SARL</Nombre>
+    <Identificacion>
+      <Tipo>05</Tipo>
+      <Numero>FR00000000017</Numero>
+    </Identificacion>
+    <CorreoElectronico>compta@boreal-ejemplo.test</CorreoElectronico>
+  </Receptor>
+  <CondicionVenta>01</CondicionVenta>
+  <DetalleServicio>
+    <LineaDetalle>
+      <NumeroLinea>1</NumeroLinea>
+      <CodigoCABYS>8314300000000</CodigoCABYS>
+      <Cantidad>1.5</Cantidad>
+      <UnidadMedida>h</UnidadMedida>
+      <Detalle>Diseño de software</Detalle>
+      <PrecioUnitario>33.33333</PrecioUnitario>
+      <MontoTotal>50</MontoTotal>
+      <SubTotal>50</SubTotal>
+      <Impuesto>
+        <Codigo>01</Codigo>
+        <CodigoTarifaIVA>10</CodigoTarifaIVA>
+        <Tarifa>0</Tarifa>
+        <Monto>0</Monto>
+      </Impuesto>
+      <MontoTotalLinea>50</MontoTotalLinea>
+    </LineaDetalle>
+    <LineaDetalle>
+      <NumeroLinea>2</NumeroLinea>
+      <CodigoCABYS>8314300000000</CodigoCABYS>
+      <Cantidad>2.125</Cantidad>
+      <UnidadMedida>h</UnidadMedida>
+      <Detalle>Desarrollo &amp; pruebas</Detalle>
+      <PrecioUnitario>1234.56789</PrecioUnitario>
+      <MontoTotal>2623.45677</MontoTotal>
+      <SubTotal>2623.45677</SubTotal>
+      <Impuesto>
+        <Codigo>01</Codigo>
+        <CodigoTarifaIVA>10</CodigoTarifaIVA>
+        <Tarifa>0</Tarifa>
+        <Monto>0</Monto>
+      </Impuesto>
+      <MontoTotalLinea>2623.45677</MontoTotalLinea>
+    </LineaDetalle>
+    <LineaDetalle>
+      <NumeroLinea>3</NumeroLinea>
+      <CodigoCABYS>8313100000100</CodigoCABYS>
+      <Cantidad>1</Cantidad>
+      <UnidadMedida>Sp</UnidadMedida>
+      <Detalle>Consultoría mensual en software</Detalle>
+      <PrecioUnitario>1200</PrecioUnitario>
+      <MontoTotal>1200</MontoTotal>
+      <SubTotal>1200</SubTotal>
+      <Impuesto>
+        <Codigo>01</Codigo>
+        <CodigoTarifaIVA>10</CodigoTarifaIVA>
+        <Tarifa>0</Tarifa>
+        <Monto>0</Monto>
+      </Impuesto>
+      <MontoTotalLinea>1200</MontoTotalLinea>
+    </LineaDetalle>
+  </DetalleServicio>
+  <ResumenFactura>
+    <CodigoTipoMoneda>
+      <CodigoMoneda>USD</CodigoMoneda>
+      <TipoCambio>445.67891</TipoCambio>
+    </CodigoTipoMoneda>
+    <TotalServExentos>3873.45677</TotalServExentos>
+    <TotalExento>3873.45677</TotalExento>
+    <TotalVenta>3873.45677</TotalVenta>
+    <TotalVentaNeta>3873.45677</TotalVentaNeta>
+    <TotalDesgloseImpuesto>
+      <Codigo>01</Codigo>
+      <CodigoTarifaIVA>10</CodigoTarifaIVA>
+      <TotalMontoImpuesto>0</TotalMontoImpuesto>
+    </TotalDesgloseImpuesto>
+    <TotalImpuesto>0</TotalImpuesto>
+    <MedioPago>
+      <TipoMedioPago>04</TipoMedioPago>
+      <TotalMedioPago>3873.45677</TotalMedioPago>
+    </MedioPago>
+    <TotalComprobante>3873.45677</TotalComprobante>
+  </ResumenFactura>
+</FacturaElectronicaExportacion>

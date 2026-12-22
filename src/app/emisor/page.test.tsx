@@ -16,6 +16,8 @@ const EMISOR = {
   numero_identificacion: "100000042",
   nombre: "Mariana Solís Vargas",
   correo: "facturas@ejemplo.test",
+  codigo_postal: "11501" as string | null,
+  otras_senas: "Calle inventada, casa 42" as string | null,
   actividad_economica: "6201.0",
   sucursal: "001",
   terminal: "00001",
@@ -124,5 +126,16 @@ describe("pantalla del emisor", () => {
     expect(valoresIniciales()).toEqual({ inicial: EMISOR });
     expect(html).not.toContain(AVISO);
     expect(registro).not.toHaveBeenCalled();
+  });
+
+  it("con un emisor de antes de que se pidiera la dirección, la abre vacía", async () => {
+    await renderizarEmisor({
+      data: { ...EMISOR, codigo_postal: null, otras_senas: null },
+      error: null,
+    });
+
+    expect(valoresIniciales()).toEqual({
+      inicial: { ...EMISOR, codigo_postal: "", otras_senas: "" },
+    });
   });
 });

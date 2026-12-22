@@ -95,6 +95,8 @@ const EMISOR: ValoresDelEmisor = {
   numero_identificacion: "100000042",
   nombre: "Mariana Solís Vargas",
   correo: "mariana@ejemplo.test",
+  codigo_postal: "11501",
+  otras_senas: "Calle inventada, casa 42",
   actividad_economica: "6201.0",
   sucursal: "001",
   terminal: "00001",
