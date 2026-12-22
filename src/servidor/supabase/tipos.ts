@@ -51,6 +51,157 @@ export type Database = {
           },
         ];
       };
+      comprobantes: {
+        Row: {
+          ambiente: string | null;
+          clave: string | null;
+          cliente_id: string;
+          codigo_seguridad: string | null;
+          consecutivo: string | null;
+          creado_en: string;
+          emisor_actividad_economica: string | null;
+          emisor_correo: string | null;
+          emisor_id: string;
+          emisor_nombre: string | null;
+          emisor_numero_identificacion: string | null;
+          emisor_tipo_identificacion: string | null;
+          estado: string;
+          fecha_emision: string | null;
+          id: string;
+          moneda: string;
+          receptor_correo: string | null;
+          receptor_nombre: string | null;
+          receptor_numero_identificacion: string | null;
+          receptor_otras_senas: string | null;
+          receptor_tipo_identificacion: string | null;
+          situacion: string;
+          tipo: string;
+          tipo_cambio: number | null;
+          total_comprobante: number | null;
+          total_exento: number | null;
+          total_impuesto: number | null;
+          total_serv_exentos: number | null;
+          total_venta: number | null;
+          total_venta_neta: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ambiente?: string | null;
+          clave?: string | null;
+          cliente_id: string;
+          codigo_seguridad?: string | null;
+          consecutivo?: string | null;
+          creado_en?: string;
+          emisor_actividad_economica?: string | null;
+          emisor_correo?: string | null;
+          emisor_id?: string;
+          emisor_nombre?: string | null;
+          emisor_numero_identificacion?: string | null;
+          emisor_tipo_identificacion?: string | null;
+          estado?: string;
+          fecha_emision?: string | null;
+          id?: string;
+          moneda?: string;
+          receptor_correo?: string | null;
+          receptor_nombre?: string | null;
+          receptor_numero_identificacion?: string | null;
+          receptor_otras_senas?: string | null;
+          receptor_tipo_identificacion?: string | null;
+          situacion?: string;
+          tipo?: string;
+          tipo_cambio?: number | null;
+          total_comprobante?: number | null;
+          total_exento?: number | null;
+          total_impuesto?: number | null;
+          total_serv_exentos?: number | null;
+          total_venta?: number | null;
+          total_venta_neta?: number | null;
+        };
+        Update: {
+          ambiente?: string | null;
+          clave?: string | null;
+          cliente_id?: string;
+          codigo_seguridad?: string | null;
+          consecutivo?: string | null;
+          creado_en?: string;
+          emisor_actividad_economica?: string | null;
+          emisor_correo?: string | null;
+          emisor_id?: string;
+          emisor_nombre?: string | null;
+          emisor_numero_identificacion?: string | null;
+          emisor_tipo_identificacion?: string | null;
+          estado?: string;
+          fecha_emision?: string | null;
+          id?: string;
+          moneda?: string;
+          receptor_correo?: string | null;
+          receptor_nombre?: string | null;
+          receptor_numero_identificacion?: string | null;
+          receptor_otras_senas?: string | null;
+          receptor_tipo_identificacion?: string | null;
+          situacion?: string;
+          tipo?: string;
+          tipo_cambio?: number | null;
+          total_comprobante?: number | null;
+          total_exento?: number | null;
+          total_impuesto?: number | null;
+          total_serv_exentos?: number | null;
+          total_venta?: number | null;
+          total_venta_neta?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "comprobantes_cliente_del_emisor_fkey";
+            columns: ["cliente_id", "emisor_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id", "emisor_id"];
+          },
+          {
+            foreignKeyName: "comprobantes_emisor_id_fkey";
+            columns: ["emisor_id"];
+            isOneToOne: false;
+            referencedRelation: "emisores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      consecutivos: {
+        Row: {
+          ambiente: string;
+          emisor_id: string;
+          sucursal: string;
+          terminal: string;
+          tipo: string;
+          ultimo_numero: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          ambiente: string;
+          emisor_id: string;
+          sucursal: string;
+          terminal: string;
+          tipo: string;
+          ultimo_numero: number;
+        };
+        Update: {
+          ambiente?: string;
+          emisor_id?: string;
+          sucursal?: string;
+          terminal?: string;
+          tipo?: string;
+          ultimo_numero?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "consecutivos_emisor_id_fkey";
+            columns: ["emisor_id"];
+            isOneToOne: false;
+            referencedRelation: "emisores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       credenciales_hacienda: {
         Row: {
           ambiente: string;
@@ -132,6 +283,63 @@ export type Database = {
           usuario_id?: string;
         };
         Relationships: [];
+      };
+      lineas_comprobante: {
+        Row: {
+          cantidad: number;
+          codigo_cabys: string;
+          codigo_tarifa: string;
+          comprobante_id: string;
+          detalle: string;
+          impuesto: number | null;
+          monto_total: number | null;
+          monto_total_linea: number | null;
+          numero: number;
+          precio_unitario: number;
+          sub_total: number | null;
+          tarifa: number | null;
+          unidad_medida: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cantidad: number;
+          codigo_cabys: string;
+          codigo_tarifa?: string;
+          comprobante_id: string;
+          detalle: string;
+          impuesto?: number | null;
+          monto_total?: number | null;
+          monto_total_linea?: number | null;
+          numero: number;
+          precio_unitario: number;
+          sub_total?: number | null;
+          tarifa?: number | null;
+          unidad_medida: string;
+        };
+        Update: {
+          cantidad?: number;
+          codigo_cabys?: string;
+          codigo_tarifa?: string;
+          comprobante_id?: string;
+          detalle?: string;
+          impuesto?: number | null;
+          monto_total?: number | null;
+          monto_total_linea?: number | null;
+          numero?: number;
+          precio_unitario?: number;
+          sub_total?: number | null;
+          tarifa?: number | null;
+          unidad_medida?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lineas_comprobante_comprobante_id_fkey";
+            columns: ["comprobante_id"];
+            isOneToOne: false;
+            referencedRelation: "comprobantes";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       recepciones_simuladas: {
         Row: {
@@ -282,7 +490,15 @@ export type Database = {
           tomado_hasta?: string | null;
           ultimo_error?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "trabajos_comprobante_id_fkey";
+            columns: ["comprobante_id"];
+            isOneToOne: false;
+            referencedRelation: "comprobantes";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Views: {
@@ -294,6 +510,60 @@ export type Database = {
         Returns: boolean;
       };
       emisor_actual: { Args: Record<PropertyKey, never>; Returns: string };
+      emitir_comprobante: {
+        Args: {
+          p_codigo_seguridad: string;
+          p_comprobante_id: string;
+          p_emisor_id: string;
+          p_fecha_emision: string;
+          p_lineas: Json;
+          p_tipo_cambio: number;
+          p_total_comprobante: number;
+          p_total_exento: number;
+          p_total_impuesto: number;
+          p_total_serv_exentos: number;
+          p_total_venta: number;
+          p_total_venta_neta: number;
+        };
+        Returns: {
+          ambiente: string | null;
+          clave: string | null;
+          cliente_id: string;
+          codigo_seguridad: string | null;
+          consecutivo: string | null;
+          creado_en: string;
+          emisor_actividad_economica: string | null;
+          emisor_correo: string | null;
+          emisor_id: string;
+          emisor_nombre: string | null;
+          emisor_numero_identificacion: string | null;
+          emisor_tipo_identificacion: string | null;
+          estado: string;
+          fecha_emision: string | null;
+          id: string;
+          moneda: string;
+          receptor_correo: string | null;
+          receptor_nombre: string | null;
+          receptor_numero_identificacion: string | null;
+          receptor_otras_senas: string | null;
+          receptor_tipo_identificacion: string | null;
+          situacion: string;
+          tipo: string;
+          tipo_cambio: number | null;
+          total_comprobante: number | null;
+          total_exento: number | null;
+          total_impuesto: number | null;
+          total_serv_exentos: number | null;
+          total_venta: number | null;
+          total_venta_neta: number | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "comprobantes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       llamar_al_procesador: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
