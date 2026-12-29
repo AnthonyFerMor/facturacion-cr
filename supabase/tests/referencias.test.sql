@@ -56,6 +56,11 @@ insert into caso values
   ('b0000000-0000-4000-8000-000000000002', 'b', 'rechazado', '{enviado,rechazado}');
 grant select on caso to service_role;
 
+-- La base donde corre esto puede tener notas de otros.
+create temp view nota as
+  select * from public.comprobantes where tipo = '03' and emisor_id = 'aaaaaaaa-0000-4000-8000-000000000001';
+grant select, update on nota to service_role;
+
 do $$
 declare
   v_caso record;
@@ -64,7 +69,7 @@ begin
   for v_caso in select * from caso order by id loop
     insert into public.comprobantes (id, emisor_id, cliente_id)
     select v_caso.id, emisor_id, id from public.clientes
-    where id::text like v_caso.emisor || '%';
+    where id = (repeat(v_caso.emisor, 8) || '-0000-4000-8000-00000000000c')::uuid;
     perform pg_temp.sumar_lineas(v_caso.id);
     if v_caso.pasos is not null then
       perform pg_temp.emitir(v_caso.id);
@@ -132,8 +137,9 @@ select throws_ok(
   $$ select pg_temp.anular('a0000000-0000-4000-8000-000000000001', 'corto') $$,
   '23514', null, 'Una nota que falla después de reservar el número no se emite');
 select results_eq(
-  $$ select (select count(*)::int from public.comprobantes where tipo = '03'),
-       (select count(*)::int from public.consecutivos where tipo = '03') $$,
+  $$ select (select count(*)::int from nota),
+       (select count(*)::int from public.consecutivos
+        where tipo = '03' and emisor_id = 'aaaaaaaa-0000-4000-8000-000000000001') $$,
   'values (0, 0)', 'No queda la nota ni su número');
 
 select results_eq(
@@ -150,7 +156,7 @@ select results_eq(
 
 -- Hacienda compara la nota con su factura: solo cambia lo que identifica a cada una.
 select is(
-  (select to_jsonb(nota) - propias from public.comprobantes nota where tipo = '03'),
+  (select to_jsonb(nota) - propias from nota),
   (select to_jsonb(factura) - propias from public.comprobantes factura
    where id = 'a0000000-0000-4000-8000-000000000001'),
   'La nota lleva el emisor, el cliente, el tipo de cambio y los totales de la factura')
@@ -160,8 +166,7 @@ from (values (array[
 ])) as columnas (propias);
 select results_eq(
   $$ select to_jsonb(linea) - 'comprobante_id' from public.lineas_comprobante linea
-     join public.comprobantes nota on nota.id = linea.comprobante_id
-     where nota.tipo = '03' order by numero $$,
+     join nota on nota.id = linea.comprobante_id order by numero $$,
   $$ select to_jsonb(linea) - 'comprobante_id' from public.lineas_comprobante linea
      where comprobante_id = 'a0000000-0000-4000-8000-000000000001' order by numero $$,
   'Y sus mismas líneas, con los montos');
@@ -173,22 +178,23 @@ select results_eq(
   $$ values ('00100001030000000001', '87654321') $$,
   'Anular otra vez devuelve la nota que ya existe');
 select results_eq(
-  $$ select ultimo_numero from public.consecutivos where tipo = '03' $$,
+  $$ select ultimo_numero from public.consecutivos
+     where tipo = '03' and emisor_id = 'aaaaaaaa-0000-4000-8000-000000000001' $$,
   array[1::bigint], 'Y no gasta otro número');
 
 -- Si Hacienda rechaza la nota, la factura sigue sin anular.
-update public.comprobantes set estado = 'enviado' where tipo = '03';
-update public.comprobantes set estado = 'rechazado' where tipo = '03';
+update nota set estado = 'enviado';
+update nota set estado = 'rechazado';
 select results_eq(
   $$ select consecutivo from pg_temp.anular('a0000000-0000-4000-8000-000000000001') $$,
   array['00100001030000000002'], 'Con la nota rechazada se puede emitir otra');
-update public.comprobantes set estado = 'enviado' where consecutivo = '00100001030000000002';
-update public.comprobantes set estado = 'aceptado' where consecutivo = '00100001030000000002';
+update nota set estado = 'enviado' where consecutivo = '00100001030000000002';
+update nota set estado = 'aceptado' where consecutivo = '00100001030000000002';
 select throws_ok(
   format('select pg_temp.anular(%L)', id),
   '23514', 'Un comprobante 03 no se refiere a uno 03 en estado aceptado.',
   'Una nota de crédito aceptada no se anula con otra')
-from public.comprobantes where consecutivo = '00100001030000000002';
+from nota where consecutivo = '00100001030000000002';
 select throws_ok(
   $$ insert into public.comprobantes (emisor_id, cliente_id, tipo)
      values ('aaaaaaaa-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-00000000000c', '03') $$,
@@ -218,7 +224,7 @@ select throws_ok(
 select throws_ok(
   format('select pg_temp.reemplazar(%L)', id),
   '23514', null, 'Una factura no reemplaza a una nota rechazada')
-from public.comprobantes where consecutivo = '00100001030000000001';
+from nota where consecutivo = '00100001030000000001';
 
 select lives_ok(
   $$ select pg_temp.reemplazar('a0000000-0000-4000-8000-000000000004') $$,
