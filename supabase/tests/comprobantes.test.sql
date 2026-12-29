@@ -2,7 +2,7 @@
 -- una persona podría ver o emitir facturas de otra, un mismo cobro podría salir en dos
 -- facturas o un consecutivo podría repetirse o saltarse.
 begin;
-select plan(61);
+select plan(66);
 
 -- Dos usuarios con emisor y un cliente cada uno, con datos inventados.
 insert into auth.users (id, email) values
@@ -174,6 +174,12 @@ select results_eq(
   $$ select ultimo_numero from public.consecutivos
      where emisor_id = 'aaaaaaaa-0000-4000-8000-000000000001' $$,
   array[1::bigint], 'La segunda llamada no gasta un número');
+-- Un comprobante emitido sin trabajo no se enviaría nunca, y con dos se enviaría dos veces.
+select results_eq(
+  $$ select tipo, estado, paso, proximo_intento <= now() from public.trabajos
+     where comprobante_id = 'a0000000-0000-4000-8000-000000000001' $$,
+  $$ values ('enviar', 'pendiente', 0, true) $$,
+  'Emitir crea el trabajo que lo envía, uno solo y para ya');
 
 -- El código de seguridad se revisa al guardar, cuando el número ya está reservado.
 select throws_ok(
@@ -187,6 +193,9 @@ select results_eq(
      where c.id = 'a0000000-0000-4000-8000-000000000002' $$,
   $$ values ('borrador', null::numeric(18, 5), 1::bigint) $$,
   'Sigue en borrador y el número volvió atrás');
+select is_empty(
+  $$ select 1 from public.trabajos where comprobante_id = 'a0000000-0000-4000-8000-000000000002' $$,
+  'Una emisión que falla no deja un trabajo');
 
 -- Los montos tienen que ser los de las líneas que hay ahora en el borrador.
 select throws_ok(
@@ -325,9 +334,19 @@ select throws_ok(
 select lives_ok(
   $$ update public.comprobantes set estado = 'enviado' where id = 'a0000000-0000-4000-8000-000000000001' $$,
   'El estado sigue cambiando');
+select lives_ok(
+  $$ update public.comprobantes set estado = 'rechazado', mensaje = 'El motivo de Hacienda'
+     where id = 'a0000000-0000-4000-8000-000000000001' $$,
+  'El motivo se guarda junto con el estado');
 
 -- Ana tampoco lo cambia desde su sesión, y sí borra un borrador con sus líneas.
 set local role authenticated;
+select throws_ok(
+  $$ update public.comprobantes set mensaje = 'Otro motivo' $$,
+  '42501', null, 'Ana no escribe el motivo a mano');
+select results_eq(
+  $$ select mensaje from public.comprobantes where id = 'a0000000-0000-4000-8000-000000000001' $$,
+  array['El motivo de Hacienda'], 'Ana lee el motivo');
 select throws_ok(
   $$ delete from public.comprobantes where id = 'a0000000-0000-4000-8000-000000000001' $$,
   '23001', null, 'Ana no borra un comprobante emitido');

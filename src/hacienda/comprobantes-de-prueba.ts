@@ -86,6 +86,7 @@ export function comprobanteEmitido(
     total_impuesto: deLaBase(resumen.totalImpuesto),
     total_comprobante: deLaBase(resumen.totalComprobante),
     clave: null,
+    mensaje: null,
     lineas: calculadas.map((calculada, posicion) => ({
       comprobante_id: id,
       numero: posicion + 1,
