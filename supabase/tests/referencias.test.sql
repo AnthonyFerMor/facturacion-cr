@@ -2,7 +2,7 @@
 -- numeración. Una factura nueva solo reemplaza a una rechazada. Si esto falla, una venta
 -- podría restarse dos veces o un cobro quedar en dos facturas válidas.
 begin;
-select plan(35);
+select plan(36);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'ana@ejemplo.test'),
@@ -232,6 +232,14 @@ select throws_ok(
      values ('aaaaaaaa-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-00000000000c',
              'a0000000-0000-4000-8000-000000000004') $$,
   '23505', null, 'Una factura rechazada no se reemplaza dos veces');
+
+-- El trigger corre también acá, con los permisos de Ana.
+set local role authenticated;
+select results_eq(
+  $$ update public.comprobantes set cliente_id = cliente_id
+     where id = 'a0000000-0000-4000-8000-000000000009' returning referencia_id $$,
+  array['a0000000-0000-4000-8000-000000000004'::uuid],
+  'Ana corrige desde su sesión el borrador que reemplaza a la rechazada');
 reset role;
 
 select pg_temp.sumar_lineas('a0000000-0000-4000-8000-000000000009');
