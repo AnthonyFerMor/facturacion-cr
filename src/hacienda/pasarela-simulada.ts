@@ -2,10 +2,7 @@
 // Revisa el XML y la firma, recuerda lo que recibió y responde según el reloj. Que acepte
 // un comprobante no prueba que Hacienda lo acepte.
 
-import {
-  validateDocumentXml,
-  verifySignedDocumentXml,
-} from "@dojocoding/hacienda-sdk";
+import { verifySignedDocumentXml } from "@dojocoding/hacienda-sdk";
 
 import { motivoDelRechazo } from "./motivo-del-rechazo";
 import type {
@@ -14,6 +11,7 @@ import type {
   PasarelaHacienda,
   ResultadoDeEnvio,
 } from "./pasarela";
+import { validarContraXsd } from "./xsd";
 
 /** Un comprobante que el simulador recibió. */
 export type Recepcion = { clave: string; xml: string; recibidoEn: Date };
@@ -52,10 +50,6 @@ export const CLIENTES_DEL_SIMULADOR = {
 const PROCESANDO_DESDE_MS = 3_000;
 const RESPUESTA_DESDE_MS = 8_000;
 const RESPUESTA_CON_DEMORA_DESDE_MS = 5 * 60_000;
-
-// El SDK valida cuatro XML a la vez por proceso. El quinto vuelve inválido con este
-// texto aunque esté bien (decisión 0015).
-const VALIDADOR_OCUPADO = /XML validation is busy/;
 
 const ESPACIO_DE_LA_RESPUESTA =
   "https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/mensajeHacienda";
@@ -109,14 +103,11 @@ async function revisar(
   { clave, xml }: ComprobanteFirmado,
   instante: Date,
 ): Promise<ResultadoDeEnvio | null> {
-  const { valid, issues } = await validateDocumentXml(xml, {
-    requireSignature: true,
-  });
-  if (!valid) {
-    const detalle = issues.join(" ");
-    return VALIDADOR_OCUPADO.test(detalle)
+  const validacion = await validarContraXsd(xml, { firmado: true });
+  if (!validacion.ok) {
+    return validacion.motivo === "validador-ocupado"
       ? sinRespuesta(503)
-      : rechazado(`El XML no cumple el XSD. ${detalle}`);
+      : rechazado(`El XML no cumple el XSD. ${validacion.detalle}`);
   }
   if (leer(xml, "Clave") !== clave) {
     return rechazado("La clave del envío no es la del XML.");

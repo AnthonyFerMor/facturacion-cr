@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { diaDeCostaRica } from "./fechas";
+import { diaDeCostaRica, fechaHoraDeCostaRica } from "./fechas";
 
 // Los instantes llevan siempre «Z» o «-06:00». Sin zona, JavaScript los lee en la
 // hora de la máquina y la prueba pasaría en una computadora y fallaría en otra.
@@ -61,5 +61,26 @@ describe("día de Costa Rica", () => {
         },
       ),
     );
+  });
+});
+
+describe("fecha y hora de Costa Rica", () => {
+  it.each([
+    ["2026-12-11T05:30:00Z", "2026-12-10T23:30:00-06:00"],
+    ["2026-12-11T06:00:00Z", "2026-12-11T00:00:00-06:00"],
+    // Postgres guarda microsegundos. Se cortan: redondear podría pasar al otro día.
+    ["2026-12-11T05:59:59.999Z", "2026-12-10T23:59:59-06:00"],
+  ])("%s se escribe %s", (instante, fechaHora) => {
+    expect(fechaHoraDeCostaRica(new Date(instante))).toEqual({
+      ok: true,
+      fechaHora,
+    });
+  });
+
+  it("rechaza una fecha que no se pudo leer", () => {
+    expect(fechaHoraDeCostaRica(new Date("no"))).toEqual({
+      ok: false,
+      motivo: "fecha-invalida",
+    });
   });
 });

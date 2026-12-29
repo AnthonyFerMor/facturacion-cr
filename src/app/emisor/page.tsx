@@ -15,7 +15,7 @@ import { FormularioEmisor } from "./formulario";
 export const metadata: Metadata = { title: "Emisor · Facturación CR" };
 
 const COLUMNAS =
-  "tipo_identificacion, numero_identificacion, nombre, correo, actividad_economica, sucursal, terminal, ambiente";
+  "tipo_identificacion, numero_identificacion, nombre, correo, codigo_postal, otras_senas, actividad_economica, sucursal, terminal, ambiente";
 
 export default function PaginaEmisor() {
   return (
@@ -56,10 +56,14 @@ async function EmisorGuardado() {
   }
 
   // Quien todavía no tiene emisor empieza con el correo con el que entró.
-  const inicial: ValoresDelEmisor = emisor ?? {
-    ...EMISOR_NUEVO,
-    correo: sesion.claims.email ?? "",
-  };
+  const inicial: ValoresDelEmisor = emisor
+    ? {
+        ...emisor,
+        // Vacías en un emisor de antes de que la app pidiera la dirección.
+        codigo_postal: emisor.codigo_postal ?? "",
+        otras_senas: emisor.otras_senas ?? "",
+      }
+    : { ...EMISOR_NUEVO, correo: sesion.claims.email ?? "" };
   return (
     <PorVisita>
       <FormularioEmisor inicial={inicial} />

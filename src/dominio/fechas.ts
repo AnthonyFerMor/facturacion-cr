@@ -11,14 +11,12 @@ const HORAS_DETRAS_DE_UTC = 6;
 const PRIMER_ANIO = 2000;
 const ULTIMO_ANIO = 2099;
 
-export type ResultadoDia =
-  { ok: true; dia: string } | { ok: false; motivo: "fecha-invalida" };
+type FechaInvalida = { ok: false; motivo: "fecha-invalida" };
 
-/**
- * El día de Costa Rica en que cae un instante, como «2026-12-10», la forma de una
- * columna `date` de Postgres.
- */
-export function diaDeCostaRica(instante: Date): ResultadoDia {
+/** La fecha y la hora de Costa Rica en ISO 8601. La «Z» del final sobra: no es UTC. */
+function enHoraDeCostaRica(
+  instante: Date,
+): { ok: true; texto: string } | FechaInvalida {
   // Con seis horas menos, la parte UTC de la fecha es la de Costa Rica. Solo se lee
   // en UTC: getDate() y los demás métodos locales usan la zona de la máquina.
   const corrido = new Date(
@@ -29,5 +27,35 @@ export function diaDeCostaRica(instante: Date): ResultadoDia {
   if (!(anio >= PRIMER_ANIO && anio <= ULTIMO_ANIO)) {
     return { ok: false, motivo: "fecha-invalida" };
   }
-  return { ok: true, dia: corrido.toISOString().slice(0, "AAAA-MM-DD".length) };
+  return { ok: true, texto: corrido.toISOString() };
+}
+
+export type ResultadoDia = { ok: true; dia: string } | FechaInvalida;
+
+/**
+ * El día de Costa Rica en que cae un instante, como «2026-12-10», la forma de una
+ * columna `date` de Postgres.
+ */
+export function diaDeCostaRica(instante: Date): ResultadoDia {
+  const local = enHoraDeCostaRica(instante);
+  return local.ok
+    ? { ok: true, dia: local.texto.slice(0, "AAAA-MM-DD".length) }
+    : local;
+}
+
+export type ResultadoFechaHora =
+  { ok: true; fechaHora: string } | FechaInvalida;
+
+/**
+ * Un instante como va en `FechaEmision`, hasta el segundo y con la zona de Costa Rica:
+ * «2026-12-10T23:30:00-06:00».
+ */
+export function fechaHoraDeCostaRica(instante: Date): ResultadoFechaHora {
+  const local = enHoraDeCostaRica(instante);
+  return local.ok
+    ? {
+        ok: true,
+        fechaHora: `${local.texto.slice(0, "AAAA-MM-DDTHH:MM:SS".length)}-06:00`,
+      }
+    : local;
 }

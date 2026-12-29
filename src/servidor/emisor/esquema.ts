@@ -14,6 +14,8 @@ export const CAMPOS_DEL_EMISOR = [
   "numero_identificacion",
   "nombre",
   "correo",
+  "codigo_postal",
+  "otras_senas",
   "actividad_economica",
   "sucursal",
   "terminal",
@@ -33,6 +35,8 @@ export const EMISOR_NUEVO: ValoresDelEmisor = {
   numero_identificacion: "",
   nombre: "",
   correo: "",
+  codigo_postal: "",
+  otras_senas: "",
   actividad_economica: "",
   sucursal: "001",
   terminal: "00001",
@@ -40,8 +44,8 @@ export const EMISOR_NUEVO: ValoresDelEmisor = {
 };
 
 // Los largos salen del XSD de la versión 4.4: Nombre de 5 a 100 caracteres,
-// CorreoElectronico hasta 160 y CodigoActividadEmisor de 6. La sucursal y la
-// terminal son los primeros 3 y 5 dígitos del consecutivo.
+// CorreoElectronico hasta 160, OtrasSenas de 5 a 250 y CodigoActividadEmisor de 6. La
+// sucursal y la terminal son los primeros 3 y 5 dígitos del consecutivo.
 const esquemaEmisor = z
   .object({
     tipo_identificacion: z.string(),
@@ -53,6 +57,17 @@ const esquemaEmisor = z
     correo: z
       .email("Escriba un correo válido, como nombre@ejemplo.com")
       .max(160, "El correo admite hasta 160 caracteres"),
+    // Trae los tres códigos que pide el XML: provincia, cantón y distrito (decisión 0020).
+    codigo_postal: z
+      .string()
+      .regex(
+        /^[1-7](?!00)\d{2}(?!00)\d{2}$/,
+        "El código postal son 5 dígitos, como 10101",
+      ),
+    otras_senas: z
+      .string()
+      .min(5, "Escriba la dirección, de 5 caracteres o más")
+      .max(250, "La dirección admite hasta 250 caracteres"),
     actividad_economica: z
       .string()
       .regex(

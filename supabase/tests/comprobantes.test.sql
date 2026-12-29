@@ -2,7 +2,7 @@
 -- una persona podría ver o emitir facturas de otra, un mismo cobro podría salir en dos
 -- facturas o un consecutivo podría repetirse o saltarse.
 begin;
-select plan(57);
+select plan(61);
 
 -- Dos usuarios con emisor y un cliente cada uno, con datos inventados.
 insert into auth.users (id, email) values
@@ -10,12 +10,13 @@ insert into auth.users (id, email) values
   ('22222222-2222-4222-8222-222222222222', 'beto@ejemplo.test');
 
 insert into public.emisores
-  (id, usuario_id, tipo_identificacion, numero_identificacion, nombre, correo, actividad_economica)
+  (id, usuario_id, tipo_identificacion, numero_identificacion, nombre, correo,
+   codigo_postal, otras_senas, actividad_economica)
 values
   ('aaaaaaaa-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111',
-   '01', '000000001', 'Ana Ejemplo', 'ana@ejemplo.test', '000000'),
+   '01', '000000001', 'Ana Ejemplo', 'ana@ejemplo.test', '10101', 'Casa de Ana', '000000'),
   ('bbbbbbbb-0000-4000-8000-000000000002', '22222222-2222-4222-8222-222222222222',
-   '01', '000000002', 'Beto Ejemplo', 'beto@ejemplo.test', '000000');
+   '01', '000000002', 'Beto Ejemplo', 'beto@ejemplo.test', '20101', 'Casa de Beto', '000000');
 
 insert into public.clientes (id, emisor_id, numero_identificacion, nombre, correo) values
   ('aaaaaaaa-0000-4000-8000-00000000000c', 'aaaaaaaa-0000-4000-8000-000000000001',
@@ -149,11 +150,12 @@ select results_eq(
   'El primero de la serie lleva el número 1');
 select results_eq(
   $$ select emisor_tipo_identificacion, emisor_numero_identificacion, emisor_nombre, emisor_correo,
-       emisor_actividad_economica, receptor_tipo_identificacion, receptor_numero_identificacion,
-       receptor_nombre, receptor_correo, receptor_otras_senas
+       emisor_codigo_postal, emisor_otras_senas, emisor_actividad_economica,
+       receptor_tipo_identificacion, receptor_numero_identificacion, receptor_nombre,
+       receptor_correo, receptor_otras_senas
      from public.comprobantes where id = 'a0000000-0000-4000-8000-000000000001' $$,
-  $$ values ('01', '000000001', 'Ana Ejemplo', 'ana@ejemplo.test', '000000', '05', 'US1',
-             'Cliente de Ana', 'cliente-ana@ejemplo.test', null::text) $$,
+  $$ values ('01', '000000001', 'Ana Ejemplo', 'ana@ejemplo.test', '10101', 'Casa de Ana',
+             '000000', '05', 'US1', 'Cliente de Ana', 'cliente-ana@ejemplo.test', null::text) $$,
   'Guarda la copia del emisor y del cliente');
 select results_eq(
   $$ select monto_total, sub_total, tarifa, impuesto, monto_total_linea
@@ -233,7 +235,21 @@ update public.emisores set sucursal = '000' where id = 'aaaaaaaa-0000-4000-8000-
 select throws_ok(
   $$ select pg_temp.emitir('a0000000-0000-4000-8000-000000000003') $$,
   '23514', null, 'Con la sucursal en cero no se gasta un número que el SDK rechaza');
-update public.emisores set sucursal = '001', ambiente = 'pruebas'
+-- Sin la dirección no se puede armar el XML, y el número ya estaría gastado.
+update public.emisores set sucursal = '001', codigo_postal = null
+where id = 'aaaaaaaa-0000-4000-8000-000000000001';
+select throws_ok(
+  $$ select pg_temp.emitir('a0000000-0000-4000-8000-000000000003') $$,
+  '23514', 'Al emisor le falta la dirección.', 'Sin el código postal del emisor no emite');
+update public.emisores set codigo_postal = '10101', otras_senas = null
+where id = 'aaaaaaaa-0000-4000-8000-000000000001';
+select throws_ok(
+  $$ select pg_temp.emitir('a0000000-0000-4000-8000-000000000003') $$,
+  '23514', 'Al emisor le falta la dirección.', 'Sin las otras señas del emisor tampoco');
+select throws_ok(
+  $$ update public.emisores set codigo_postal = '10001' $$,
+  '23514', null, 'Un código postal lleva provincia, cantón y distrito');
+update public.emisores set otras_senas = 'Casa de Ana', ambiente = 'pruebas'
 where id = 'aaaaaaaa-0000-4000-8000-000000000001';
 select results_eq(
   $$ select ambiente, consecutivo from pg_temp.emitir('a0000000-0000-4000-8000-000000000003') $$,
@@ -260,6 +276,9 @@ select throws_ok(
 select throws_ok(
   $$ update public.comprobantes set receptor_otras_senas = 'Otra' where id = 'a0000000-0000-4000-8000-000000000001' $$,
   '23001', null, 'No se completa un dato que se emitió vacío');
+select throws_ok(
+  $$ update public.comprobantes set emisor_otras_senas = 'Otra' where id = 'a0000000-0000-4000-8000-000000000001' $$,
+  '23001', null, 'No cambia la copia de la dirección');
 select throws_ok(
   $$ update public.comprobantes set consecutivo = '00100001090000000009' where id = 'a0000000-0000-4000-8000-000000000001' $$,
   '23001', null, 'No cambia el consecutivo');

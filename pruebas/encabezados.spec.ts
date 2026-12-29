@@ -73,6 +73,10 @@ test("con la política puesta, se entra, se guarda el emisor y se sale", async (
   await pagina
     .getByRole("textbox", { name: "Nombre", exact: true })
     .fill("Recorrido de la política");
+  await pagina.getByRole("textbox", { name: "Código postal" }).fill("11501");
+  await pagina
+    .getByRole("textbox", { name: "Otras señas" })
+    .fill("Calle inventada, casa 42");
   await pagina
     .getByRole("textbox", { name: "Código de actividad" })
     .fill("6201.0");

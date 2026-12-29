@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FacturaElectronicaExportacion xmlns="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaExportacion" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaExportacion FacturaElectronicaExportacion_V4.4.xsd">
+  <Clave>50610122600010000004200100001090000000001112345678</Clave>
+  <ProveedorSistemas>100000042</ProveedorSistemas>
+  <CodigoActividadEmisor>6201.0</CodigoActividadEmisor>
+  <NumeroConsecutivo>00100001090000000001</NumeroConsecutivo>
+  <FechaEmision>2026-12-10T10:05:09-06:00</FechaEmision>
+  <Emisor>
+    <Nombre>Mariana Solís Vargas</Nombre>
+    <Identificacion>
+      <Tipo>01</Tipo>
+      <Numero>100000042</Numero>
+    </Identificacion>
+    <Ubicacion>
+      <Provincia>1</Provincia>
+      <Canton>15</Canton>
+      <Distrito>01</Distrito>
+      <OtrasSenas>Calle inventada, casa 42</OtrasSenas>
+    </Ubicacion>
+    <CorreoElectronico>mariana@ejemplo.test</CorreoElectronico>
+  </Emisor>
+  <Receptor>
+    <Nombre>Northfield Ejemplo LLC</Nombre>
+    <Identificacion>
+      <Tipo>05</Tipo>
+      <Numero>US000000042</Numero>
+    </Identificacion>
+    <OtrasSenasExtranjero>500 Example Street, Austin, TX 78701</OtrasSenasExtranjero>
+    <CorreoElectronico>pagos@northfield-ejemplo.test</CorreoElectronico>
+  </Receptor>
+  <CondicionVenta>01</CondicionVenta>
+  <DetalleServicio>
+    <LineaDetalle>
+      <NumeroLinea>1</NumeroLinea>
+      <CodigoCABYS>8314300000000</CodigoCABYS>
+      <Cantidad>2</Cantidad>
+      <UnidadMedida>h</UnidadMedida>
+      <Detalle>Desarrollo de software</Detalle>
+      <PrecioUnitario>50</PrecioUnitario>
+      <MontoTotal>100</MontoTotal>
+      <SubTotal>100</SubTotal>
+      <Impuesto>
+        <Codigo>01</Codigo>
+        <CodigoTarifaIVA>10</CodigoTarifaIVA>
+        <Tarifa>0</Tarifa>
+        <Monto>0</Monto>
+      </Impuesto>
+      <MontoTotalLinea>100</MontoTotalLinea>
+    </LineaDetalle>
+  </DetalleServicio>
+  <ResumenFactura>
+    <CodigoTipoMoneda>
+      <CodigoMoneda>USD</CodigoMoneda>
+      <TipoCambio>508.25</TipoCambio>
+    </CodigoTipoMoneda>
+    <TotalServExentos>100</TotalServExentos>
+    <TotalExento>100</TotalExento>
+    <TotalVenta>100</TotalVenta>
+    <TotalVentaNeta>100</TotalVentaNeta>
+    <TotalDesgloseImpuesto>
+      <Codigo>01</Codigo>
+      <CodigoTarifaIVA>10</CodigoTarifaIVA>
+      <TotalMontoImpuesto>0</TotalMontoImpuesto>
+    </TotalDesgloseImpuesto>
+    <TotalImpuesto>0</TotalImpuesto>
+    <MedioPago>
+      <TipoMedioPago>04</TipoMedioPago>
+      <TotalMedioPago>100</TotalMedioPago>
+    </MedioPago>
+    <TotalComprobante>100</TotalComprobante>
+  </ResumenFactura>
+</FacturaElectronicaExportacion>

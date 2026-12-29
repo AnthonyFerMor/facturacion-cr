@@ -28,10 +28,11 @@ insert into auth.identities (
 -- Su emisor.
 insert into public.emisores (
   usuario_id, tipo_identificacion, numero_identificacion,
-  nombre, correo, actividad_economica
+  nombre, correo, codigo_postal, otras_senas, actividad_economica
 ) values (
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '01', '100000042',
-  'Mariana Solís Vargas', 'mariana@ejemplo.test', '6201.0'
+  'Mariana Solís Vargas', 'mariana@ejemplo.test', '11501',
+  'Calle inventada, casa 42', '6201.0'
 );
 
 -- Dos clientes del exterior de ese emisor.

@@ -5,13 +5,18 @@
 import { type Monto, multiplicar, sumar } from "./montos";
 
 // En la nota 8 del Anexo, el 01 es el impuesto al valor agregado.
-const IVA = "01";
+export const IVA = "01";
 
 // En la nota 8.1, el 10 es «Tarifa Exenta», por el artículo 8 de la Ley 9635.
-const TARIFA_EXENTA = "10";
+export const TARIFA_EXENTA = "10";
 
 /** El código de tarifa que la app propone en una línea nueva. */
 export const TARIFA_PROPUESTA = TARIFA_EXENTA;
+
+// Toda factura sale de contado y por transferencia (decisión 0020). En la nota 5 del
+// Anexo, el 01 es «Contado». En la nota 6, el 04 es «Transferencia – depósito bancario».
+export const CONDICION_DE_VENTA = "01";
+export const MEDIO_DE_PAGO = "04";
 
 const CERO = 0n as Monto;
 
