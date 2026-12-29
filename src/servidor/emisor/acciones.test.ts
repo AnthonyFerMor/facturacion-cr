@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,6 +30,8 @@ vi.mock("@/servidor/supabase/cliente", () => ({
 vi.mock("@/hacienda/api-publica", () => ({
   consultarActividades: dobles.consultarActividades,
 }));
+// Fuera de una solicitud de Next, revalidatePath falla.
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const RESPUESTA_DE_HACIENDA: ConsultaDeActividades = {
   ok: true,
@@ -157,6 +160,18 @@ describe("guardarEmisor", () => {
       { usuario_id: USUARIO, ...EMISOR },
       { onConflict: "usuario_id" },
     );
+  });
+
+  // El inicio, la factura y el modo de la barra muestran al emisor. Sin esto, el navegador
+  // enseña las pantallas ya visitadas y sigue diciendo «Falta la dirección».
+  it("al guardar vuelve a pedir las pantallas que lo muestran", async () => {
+    await guardar(EMISOR);
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/", "layout");
+
+    vi.mocked(revalidatePath).mockClear();
+    dobles.upsert.mockResolvedValue({ error: errorDePostgres("08006") });
+    await guardar(EMISOR);
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("guarda el ambiente elegido", async () => {

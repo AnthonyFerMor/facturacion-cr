@@ -12,6 +12,7 @@ import { Plancha } from "@/componentes/plancha";
 import { SELLO_DE_LA_APP } from "@/componentes/roseta";
 import { Vacio } from "@/componentes/vacio";
 import { PRIMER_NUMERO, TIPO_EXPORTACION } from "@/dominio/clave";
+import { sinDireccion } from "@/servidor/emisor/esquema";
 import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { crearClienteSupabase } from "@/servidor/supabase/cliente";
 
@@ -43,7 +44,7 @@ async function Archivo() {
     supabase
       .from("emisores")
       .select(
-        "nombre, tipo_identificacion, numero_identificacion, correo, actividad_economica, sucursal, terminal",
+        "nombre, tipo_identificacion, numero_identificacion, correo, codigo_postal, otras_senas, actividad_economica, sucursal, terminal",
       )
       .maybeSingle(),
     supabase.from("clientes").select("id", { count: "exact", head: true }),
@@ -108,10 +109,12 @@ async function Archivo() {
               nombre="Datos del emisor"
               nota="Salen en el encabezado"
             >
-              {emisor ? (
-                <Estado tono="ok">Guardados</Estado>
-              ) : (
+              {!emisor ? (
                 <Estado tono="neutro">Sin guardar</Estado>
+              ) : sinDireccion(emisor) ? (
+                <Estado tono="espera">Falta la dirección</Estado>
+              ) : (
+                <Estado tono="ok">Guardados</Estado>
               )}
             </Fila>
             <Fila

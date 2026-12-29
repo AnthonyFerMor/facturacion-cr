@@ -13,12 +13,15 @@ const EMISOR = {
   tipo_identificacion: "01",
   numero_identificacion: "100000042",
   correo: "mariana@ejemplo.test",
+  codigo_postal: "11501" as string | null,
+  otras_senas: "Calle inventada, casa 42" as string | null,
   actividad_economica: "6201.0",
   sucursal: "001",
   terminal: "00001",
 };
 const CLIENTES = 7;
 const SERVICIOS = 12;
+const FALTA_LA_DIRECCION = "Falta la dirección";
 const AVISO = "No se pudo cargar su archivo. Recargue la página en un momento.";
 const SIN_EMISOR = [
   "Todavía no hay un emisor",
@@ -173,11 +176,28 @@ describe("inicio", () => {
     expect(html).toContain("Guardados");
     expect(html).toContain(`>${CLIENTES}<`);
     expect(html).toContain(`>${SERVICIOS}<`);
-    for (const texto of [AVISO, ...SIN_EMISOR]) {
+    for (const texto of [AVISO, FALTA_LA_DIRECCION, ...SIN_EMISOR]) {
       expect(html).not.toContain(texto);
     }
     expect(registro).not.toHaveBeenCalled();
   });
+
+  // Sin dirección no se emite (decisión 0020). «Guardados» le diría a la persona que con el
+  // emisor ya terminó, y se enteraría al final de la primera factura.
+  it.each([
+    ["el código postal", { codigo_postal: null }],
+    ["las otras señas", { otras_senas: null }],
+  ])(
+    "si al emisor le falta %s, dice que falta la dirección y no «Guardados»",
+    async (_dato, cambio) => {
+      const html = await renderizarInicio({
+        emisores: { data: { ...EMISOR, ...cambio }, error: null },
+      });
+
+      expect(html).toContain(FALTA_LA_DIRECCION);
+      expect(html).not.toContain("Guardados");
+    },
+  );
 
   it("sin emisor ofrece crearlo y muestra las cifras", async () => {
     const html = await renderizarInicio({
