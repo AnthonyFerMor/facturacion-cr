@@ -406,6 +406,19 @@ describe("cada resultado de un envío", () => {
     );
   });
 
+  it("sin respuesta, y al averiguar rechaza las credenciales: pasa a error", async () => {
+    const id = await emitirPara();
+    unaVez(id, { envio: SIN_RESPUESTA });
+    await procesar();
+    unaVez(id, { consulta: { ok: false, motivo: "credenciales-rechazadas" } });
+
+    expect(await hastaElFinal(id)).toEqual([20]);
+
+    const { estado, mensaje } = await leer(id);
+    expect(estado).toBe("error");
+    expect(mensaje).toContain(CREDENCIALES);
+  });
+
   // La consulta que sigue a un 400 también puede fallar, y entonces no se sabe nada.
   it("400 y la consulta no responde: sigue averiguando", async () => {
     const id = await emitirPara();

@@ -2,7 +2,7 @@
 -- ninguno tomado para siempre. Si esto falla, una sesión de usuario podría leer o
 -- mover trabajos de otro emisor, o un comprobante podría quedar sin enviarse.
 begin;
-select plan(30);
+select plan(31);
 
 -- Nadie con sesión, ni sin ella, llega a la tabla ni a las funciones.
 select is(has_table_privilege('authenticated', 'public.trabajos', 'select'), false,
@@ -181,6 +181,15 @@ select public.tomar_trabajos(1);
 select is(
   (select estado from public.comprobantes where id = 'a0000000-0000-4000-8000-000000000001'),
   'aceptado', 'Un trabajo de más que falla no mueve un comprobante aceptado');
+
+-- El procesador pide uno y ejecuta uno: si la base tomara más, los demás perderían un intento
+-- sin correr. Pasaba con las estadísticas de una cola vacía, que es como suele estar.
+delete from public.trabajos;
+analyze public.trabajos;
+insert into public.trabajos (tipo) values ('enviar'), ('enviar'), ('enviar');
+select is(
+  (select count(*) from public.tomar_trabajos(1)), 1::bigint,
+  'Con límite uno toma uno solo, aunque haya otros vencidos');
 
 -- La llamada de pg_cron al procesador.
 select results_eq(

@@ -1,5 +1,6 @@
 -- Lo que necesitan los trabajos `enviar` y `consultar` (decisiones 0007, 0008 y 0021): la
 -- bitácora, el mensaje de cada comprobante y un cierre que guarda el resultado del paso.
+-- También corrige cuántos trabajos toma la cola.
 
 -- Qué pasó con cada comprobante, y cuándo. Solo se agregan filas.
 create table public.eventos_comprobante (
@@ -124,6 +125,47 @@ create trigger crear_trabajo_enviar
 -- Un trabajo es un solo paso. Los que esperan a Hacienda llevan la cuenta de por dónde van.
 alter table public.trabajos
   add column paso integer not null default 0 check (paso >= 0);
+
+-- La misma función del 2 de diciembre, con un cambio: elige los trabajos una sola vez. Con la
+-- subconsulta adentro del `where`, Postgres la podía repetir por cada fila de la tabla y
+-- tomar más que `p_limite`. El procesador pide uno y ejecuta uno: los demás quedaban tomados
+-- dos minutos, con un intento gastado.
+create or replace function public.tomar_trabajos(p_limite integer default 1)
+returns setof public.trabajos
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  -- Un trabajo que agotó sus intentos y cuyo último procesador murió sin avisar
+  -- no se vuelve a tomar: queda como fallido.
+  update public.trabajos
+  set estado = 'fallido',
+      tomado_hasta = null,
+      ultimo_error = coalesce(ultimo_error, 'El procesador no terminó el trabajo a tiempo.')
+  where estado = 'pendiente'
+    and tomado_hasta <= now()
+    and intentos >= max_intentos;
+
+  return query
+  with candidatos as materialized (
+    select candidato.id
+    from public.trabajos candidato
+    where candidato.estado = 'pendiente'
+      and candidato.proximo_intento <= now()
+      and (candidato.tomado_hasta is null or candidato.tomado_hasta <= now())
+    order by candidato.proximo_intento
+    limit p_limite
+    for update skip locked
+  )
+  update public.trabajos t
+  set intentos = t.intentos + 1,
+      tomado_hasta = now() + interval '2 minutes'
+  from candidatos
+  where t.id = candidatos.id
+  returning t.*;
+end;
+$$;
 
 -- Un comprobante no queda esperando a un trabajo que nadie va a retomar. El filtro por
 -- estado evita que un trabajo de más mueva uno que ya terminó.
