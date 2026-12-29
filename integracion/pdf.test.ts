@@ -28,16 +28,24 @@ const EMISION = new Date("2027-01-01T03:00:00Z");
 let persona: Persona;
 let carpeta: string;
 
-async function emitirUno(): Promise<string> {
-  const [id] = await crearBorradores(persona, 1);
+async function emitirUno(clienteId = persona.clienteId): Promise<string> {
+  const [id] = await crearBorradores({ ...persona, clienteId }, 1);
   dato(await emitir(persona, id, { emision: EMISION }));
   return id;
 }
 
-async function firmarUno(): Promise<string> {
-  const id = await emitirUno();
+async function firmarUno(clienteId?: string): Promise<string> {
+  const id = await emitirUno(clienteId);
   expect(await obtenerXmlFirmado(id)).toMatchObject({ ok: true });
   return id;
+}
+
+async function pdfDe(id: string): Promise<{ clave: string; pdf: Buffer }> {
+  const resultado = await obtenerPdf(id);
+  if (!resultado.ok) {
+    throw new Error(resultado.motivo);
+  }
+  return resultado;
 }
 
 const contenidoDe = async (nombre: string) =>
@@ -79,7 +87,7 @@ it("sin el XML firmado no hay PDF", async () => {
 it("guarda clave.pdf en la misma carpeta que clave.xml", async () => {
   const id = await firmarUno();
 
-  const { clave, pdf } = await obtenerPdf(id);
+  const { clave, pdf } = await pdfDe(id);
 
   const guardados = dato(await archivos.list(carpeta, { search: clave }));
   expect(guardados.map(({ name }) => name).sort()).toEqual([
@@ -108,8 +116,35 @@ it("si ya había uno, devuelve ese y no lo cambia", async () => {
     }),
   );
 
-  const { pdf } = await obtenerPdf(id);
+  const { pdf } = await pdfDe(id);
 
   expect(pdf.equals(anterior)).toBe(true);
   expect((await contenidoDe(nombre)).equals(anterior)).toBe(true);
+});
+
+// Devuelve el motivo en vez de lanzar: así la cola no reintenta algo que da siempre lo mismo.
+it("con una letra que la fuente no tiene, lo dice y no guarda nada", async () => {
+  const cliente = dato(
+    await persona.sesion
+      .from("clientes")
+      .insert({
+        numero_identificacion: "RU000000042",
+        nombre: "Ромашка ООО",
+        correo: "cliente@ejemplo.test",
+      })
+      .select("id")
+      .single(),
+  );
+  const id = await firmarUno(cliente.id);
+  const nombres = async () =>
+    dato(await archivos.list(carpeta)).map(({ name }) => name);
+  const antes = await nombres();
+
+  expect(await obtenerPdf(id)).toEqual({
+    ok: false,
+    motivo: "faltan-letras",
+    letras: [..."РомашкО"],
+  });
+
+  expect(await nombres()).toEqual(antes);
 });

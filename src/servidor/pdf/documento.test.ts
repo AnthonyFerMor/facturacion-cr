@@ -22,8 +22,11 @@ type Texto = { texto: string; derecha: number };
 
 /** Las páginas del PDF, cada una con sus textos en el orden en que se leen. */
 async function leerPdf(comprobante: ComprobanteEmitido): Promise<Texto[][]> {
-  const pdf = await generarPdf(datosDelPdf(comprobante, CLAVE));
-  const tarea = getDocument({ data: new Uint8Array(pdf) });
+  const resultado = await generarPdf(datosDelPdf(comprobante, CLAVE));
+  if (!resultado.ok) {
+    throw new Error(`A la fuente le faltan: ${resultado.letras.join(" ")}`);
+  }
+  const tarea = getDocument({ data: new Uint8Array(resultado.pdf) });
   const documento = await tarea.promise;
   const paginas: Texto[][] = [];
   for (let numero = 1; numero <= documento.numPages; numero++) {
@@ -100,13 +103,54 @@ describe("el PDF del comprobante", () => {
   });
 
   // Lo pide la nota 1 del Anexo.
-  it("muestra juntos el tipo de documento, el consecutivo y la clave", async () => {
+  it.each([
+    ["09", "Factura electrónica de exportación"],
+    ["03", "Nota de crédito electrónica"],
+  ])(
+    "muestra juntos el tipo de documento, el consecutivo y la clave: %s, %s",
+    async (tipo, titulo) => {
+      const leidos = textos(
+        await leerPdf(comprobanteEmitido(undefined, { tipo })),
+      );
+
+      expect(despuesDe(leidos, titulo, 2)).toEqual([
+        "Consecutivo: 00100001090000000001",
+        `Clave: ${CLAVE}`,
+      ]);
+    },
+  );
+
+  it("los datos del emisor y los del cliente van cada uno bajo su rótulo", async () => {
     const leidos = textos(await leerPdf(comprobanteEmitido()));
 
-    expect(despuesDe(leidos, "Factura electrónica de exportación", 2)).toEqual([
-      "Consecutivo: 00100001090000000001",
-      `Clave: ${CLAVE}`,
+    expect(despuesDe(leidos, "Emisor", 4)).toEqual([
+      "Mariana Solís Vargas",
+      "Cédula física: 100000042",
+      "mariana@ejemplo.test",
+      "Calle inventada, casa 42",
     ]);
+    expect(despuesDe(leidos, "Cliente", 4)).toEqual([
+      "Northfield Ejemplo LLC",
+      "Extranjero no domiciliado: US000000042",
+      "pagos@northfield-ejemplo.test",
+      "500 Example Street, Austin, TX 78701",
+    ]);
+  });
+
+  it("las líneas van en el orden del comprobante", async () => {
+    const detalles = ["Primera", "Segunda", "Tercera"];
+
+    const leidos = textos(
+      await leerPdf(
+        comprobanteEmitido(
+          detalles.map((detalle) => ({ cantidad: "1", precio: "10", detalle })),
+        ),
+      ),
+    );
+
+    expect(leidos.filter((texto) => detalles.includes(texto))).toEqual(
+      detalles,
+    );
   });
 
   it("sale también si el cliente no tiene dirección", async () => {
@@ -137,6 +181,84 @@ describe("el PDF del comprobante", () => {
     for (const { derecha } of partes) {
       expect(derecha).toBeLessThan(columnaSiguiente!.derecha);
     }
+  });
+});
+
+// La librería no avisa si a la fuente le falta una letra: escribe otra. Con «Ромашка ООО»
+// el PDF decía «><0H:0», y quedaba guardado así.
+describe("las letras del PDF", () => {
+  const CAMPOS_LIBRES = [
+    "emisor_nombre",
+    "emisor_correo",
+    "emisor_otras_senas",
+    "emisor_actividad_economica",
+    "receptor_nombre",
+    "receptor_correo",
+    "receptor_otras_senas",
+  ] as const;
+
+  /** Un comprobante con el mismo texto en esos campos y en el detalle de una línea. */
+  const conTexto = (
+    texto: string,
+    campos: readonly (typeof CAMPOS_LIBRES)[number][],
+    detalle?: string,
+  ) =>
+    comprobanteEmitido(
+      [{ cantidad: "1", precio: "10", detalle }],
+      Object.fromEntries(campos.map((campo) => [campo, texto])),
+    );
+
+  it.each([
+    ["vietnamita", "Nguyễn Thị Ánh Tuyết"],
+    ["polaco", "Zażółć gęślą jaźń"],
+    ["turco", "Işık Çağrı Öğütçü Şti."],
+  ])("un texto en %s sale igual en todos los campos", async (_, texto) => {
+    const leidos = textos(await leerPdf(conTexto(texto, CAMPOS_LIBRES, texto)));
+
+    expect(leidos.filter((leido) => leido.includes(texto))).toHaveLength(
+      CAMPOS_LIBRES.length + 1,
+    );
+  });
+
+  it.each([
+    ["ruso", "Ромашка ООО", "РомашкО"],
+    ["chino", "北京科技", "北京科技"],
+    ["japonés", "田中太郎", "田中太郎"],
+    ["árabe", "شركة", "شركة"],
+    ["griego", "Αθήνα ΕΠΕ", "ΑθήναΕΠ"],
+    ["hawaiano", "Hawaiʻi LLC", "ʻ"],
+  ])(
+    "un texto en %s no se dibuja, esté donde esté, y dice qué letras faltan",
+    async (_, texto, letras) => {
+      const faltan = {
+        ok: false,
+        motivo: "faltan-letras",
+        letras: [...letras],
+      };
+
+      for (const campo of CAMPOS_LIBRES) {
+        const datos = datosDelPdf(conTexto(texto, [campo]), CLAVE);
+        expect(await generarPdf(datos), campo).toEqual(faltan);
+      }
+      const datos = datosDelPdf(conTexto(texto, [], texto), CLAVE);
+      expect(await generarPdf(datos), "detalle").toEqual(faltan);
+    },
+  );
+
+  // La fuente no lo tiene, pero la librería baja de renglón. El formulario del cliente
+  // admite una dirección en varias líneas.
+  it("un salto de línea no es una letra que falte", async () => {
+    const leidos = textos(
+      await leerPdf(
+        comprobanteEmitido(undefined, {
+          receptor_otras_senas: "500 Example Street\r\nAustin, TX 78701",
+        }),
+      ),
+    );
+
+    expect(despuesDe(leidos, "500 Example Street", 1)).toEqual([
+      "Austin, TX 78701",
+    ]);
   });
 });
 

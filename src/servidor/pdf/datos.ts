@@ -1,6 +1,7 @@
 // Pasa un comprobante emitido a los textos de su PDF. Solo da formato: cada monto sale de
 // la base como lo dejó `emitir_comprobante`, sin ninguna cuenta.
 
+import { TIPO_EXPORTACION, TIPO_NOTA_DE_CREDITO } from "@/dominio/clave";
 import {
   NOMBRE_DE_LA_CONDICION_DE_VENTA,
   NOMBRE_DE_LA_TARIFA,
@@ -15,6 +16,12 @@ import { unidadDeServicio } from "@/dominio/unidades-de-medida";
 import type { ComprobanteEmitido } from "@/hacienda/armado";
 
 import type { ComprobanteParaPdf } from "./documento";
+
+// Los nombres de la nota 3 del Anexo, para los dos tipos que emite la app.
+const NOMBRE_DEL_TIPO: Record<string, string> = {
+  [TIPO_EXPORTACION]: "Factura electrónica de exportación",
+  [TIPO_NOTA_DE_CREDITO]: "Nota de crédito electrónica",
+};
 
 // El formato de docs/diseno.md. Un monto con más de dos decimales los muestra todos, hasta
 // los cinco que guarda la base: redondeado, ya no sería el del comprobante.
@@ -45,6 +52,7 @@ export function datosDelPdf(
   );
   return {
     simulado: comprobante.ambiente === "simulado",
+    tipoDeDocumento: NOMBRE_DEL_TIPO[comprobante.tipo],
     clave,
     consecutivo: comprobante.consecutivo,
     fecha: fechaDeEmision(comprobante.fecha_emision),

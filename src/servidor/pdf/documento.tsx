@@ -24,6 +24,8 @@ import { partirClave } from "@/dominio/clave";
 export type ComprobanteParaPdf = {
   /** Un comprobante del modo simulado lleva la marca en todas las páginas. */
   simulado: boolean;
+  /** El título, como «Factura electrónica de exportación». */
+  tipoDeDocumento: string;
   clave: string;
   consecutivo: string;
   fecha: string;
@@ -104,9 +106,51 @@ Font.registerHyphenationCallback((palabra) =>
     : Array.from(palabra, (letra) => ({ string: letra, hyphen: null })),
 );
 
-/** Arma el PDF del comprobante en memoria. */
-export function generarPdf(comprobante: ComprobanteParaPdf): Promise<Buffer> {
-  return renderToBuffer(<Comprobante {...comprobante} />);
+export type ResultadoDelPdf =
+  | { ok: true; pdf: Buffer }
+  /** La fuente no tiene esas letras. Repetirlo da lo mismo. */
+  | { ok: false; motivo: "faltan-letras"; letras: string[] };
+
+/**
+ * Arma el PDF del comprobante en memoria. Si a la fuente le falta una letra no lo dibuja: la
+ * librería no avisa y escribe otra. «Ромашка ООО» sale «><0H:0».
+ */
+export async function generarPdf(
+  comprobante: ComprobanteParaPdf,
+): Promise<ResultadoDelPdf> {
+  const letras = await letrasQueFaltan(comprobante);
+  if (letras.length > 0) {
+    return { ok: false, motivo: "faltan-letras", letras };
+  }
+  const pdf = await renderToBuffer(<Comprobante {...comprobante} />);
+  return { ok: true, pdf };
+}
+
+/** Las letras del comprobante que le faltan a alguno de los archivos de la fuente. */
+async function letrasQueFaltan(
+  comprobante: ComprobanteParaPdf,
+): Promise<string[]> {
+  const archivos = [FUENTE, FUENTE_DE_TITULO].flatMap(
+    (familia) => Font.getRegisteredFonts()[familia].sources,
+  );
+  await Promise.all(archivos.map((archivo) => archivo.load()));
+
+  const letras = new Set(textoDe(comprobante));
+  // La librería no lo dibuja: baja de renglón.
+  letras.delete("\n");
+  return [...letras].filter((letra) => {
+    const codigo = letra.codePointAt(0) as number;
+    return archivos.some(({ data }) => !data?.hasGlyphForCodePoint(codigo));
+  });
+}
+
+/** Los textos de un dato y de todo lo que lleva adentro, uno detrás de otro. */
+function textoDe(dato: unknown): string {
+  return typeof dato === "string"
+    ? dato
+    : Object.values(dato ?? {})
+        .map(textoDe)
+        .join("");
 }
 
 function Comprobante(comprobante: ComprobanteParaPdf) {
@@ -119,7 +163,7 @@ function Comprobante(comprobante: ComprobanteParaPdf) {
         {/* La nota 1 del Anexo pide juntos el tipo de documento, la clave y el consecutivo. */}
         <View style={estilos.cabeza}>
           <View style={estilos.numeros}>
-            <Text style={estilos.tipo}>Factura electrónica de exportación</Text>
+            <Text style={estilos.tipo}>{comprobante.tipoDeDocumento}</Text>
             <Text style={estilos.fuerte}>
               Consecutivo: {comprobante.consecutivo}
             </Text>
