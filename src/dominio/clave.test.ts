@@ -1,7 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { armarClave, armarConsecutivo, partirClave } from "./clave";
+import {
+  armarClave,
+  armarConsecutivo,
+  partirClave,
+  partirConsecutivo,
+} from "./clave";
 
 const DATOS_DEL_CONSECUTIVO = {
   sucursal: "001",
@@ -46,6 +51,27 @@ describe("consecutivo", () => {
       ok: false,
       motivo,
     });
+  });
+});
+
+// La pantalla muestra el número por partes: si una se corre, la persona lee otro número.
+describe("partes del consecutivo", () => {
+  it("separa sucursal, terminal, tipo y número", () => {
+    expect(partirConsecutivo("01200345099999999999")).toEqual({
+      sucursal: "012",
+      terminal: "00345",
+      tipo: "09",
+      numero: "9999999999",
+    });
+  });
+
+  it.each([
+    ["19 dígitos", "0010000109000000001"],
+    ["21 dígitos", "001000010900000000001"],
+    ["una letra", "0010000109000000000A"],
+    ["nada", ""],
+  ])("con %s no hay partes", (_caso, consecutivo) => {
+    expect(partirConsecutivo(consecutivo)).toBeNull();
   });
 });
 

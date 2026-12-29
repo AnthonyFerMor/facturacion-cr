@@ -9,8 +9,8 @@ import estilos from "./campo.module.css";
 
 export type Comunes = {
   etiqueta: string;
-  /** Texto fijo debajo del campo. */
-  ayuda?: string;
+  /** Texto fijo debajo del campo. Puede llevar un enlace. */
+  ayuda?: ReactNode;
   /** Mensaje de error. Queda asociado al campo para los lectores de pantalla. */
   error?: string;
 };
@@ -74,8 +74,8 @@ export function Marco({
 }
 
 /** Los atributos que le dicen a un lector de pantalla cuál es la ayuda del control y cuál su error. */
-export function descripcion(id: string, ayuda?: string, error?: string) {
-  const descritoPor = [ayuda && idDeAyuda(id), error && idDeError(id)]
+export function descripcion(id: string, ayuda?: ReactNode, error?: string) {
+  const descritoPor = [ayuda ? idDeAyuda(id) : "", error ? idDeError(id) : ""]
     .filter(Boolean)
     .join(" ");
 

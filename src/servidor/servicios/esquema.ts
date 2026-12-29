@@ -4,7 +4,7 @@ import { esCabysDeServicio, PATRON_CABYS } from "@/dominio/cabys";
 import { esMoneda } from "@/dominio/monedas";
 import { unidadDeServicio } from "@/dominio/unidades-de-medida";
 
-import { erroresPorCampo, valoresDe } from "../formulario";
+import { erroresPorCampo, numeroEnTexto, valoresDe } from "../formulario";
 
 /** Los campos del formulario de un servicio, con el nombre de su columna. */
 export const CAMPOS_DEL_SERVICIO = [
@@ -41,14 +41,19 @@ export const CODIGO_DE_BIEN =
 /** El detalle de una línea, según el campo Detalle del XSD 4.4. */
 export const LARGO_MAXIMO_DEL_DETALLE = 200;
 
-// El precio va con hasta 10 enteros y 5 decimales: el XSD admite 5 decimales y la
-// decisión 0003 deja los montos por debajo de diez mil millones. Con esas 15 cifras,
-// un número de JavaScript guarda el precio exacto.
-const NUMERO = /^\d+(\.\d+)?$/;
-const PRECIO = /^\d{1,10}(\.\d{1,5})?$/;
-const CERO = /^0+(\.0+)?$/;
+/**
+ * Un precio en texto y con punto. Va con hasta 10 enteros y 5 decimales: el XSD admite 5
+ * decimales y la decisión 0003 deja los montos por debajo de diez mil millones.
+ */
+export const precioEnTexto = numeroEnTexto(/^\d{1,10}(\.\d{1,5})?$/, {
+  vacio: "Escriba el precio",
+  formato:
+    "Escriba el precio con números y sin separador de miles, como 45 o 45,50",
+  largo: "El precio admite hasta 10 enteros y 5 decimales",
+  cero: "El precio tiene que ser mayor que cero",
+});
 
-const esquemaServicio = z.object({
+export const esquemaServicio = z.object({
   codigo_cabys: z
     .string()
     .min(1, "Elija un código en la búsqueda o escríbalo")
@@ -71,24 +76,8 @@ const esquemaServicio = z.object({
       (codigo) => unidadDeServicio(codigo) !== undefined,
       "Elija una unidad de la lista",
     ),
-  precio_unitario: z
-    .string()
-    .min(1, "Escriba el precio")
-    // En Costa Rica los decimales se separan con coma.
-    .transform((texto) => texto.replace(",", "."))
-    .refine(
-      (texto) => NUMERO.test(texto),
-      "Escriba el precio con números y sin separador de miles, como 45 o 45,50",
-    )
-    .refine(
-      (texto) => PRECIO.test(texto),
-      "El precio admite hasta 10 enteros y 5 decimales",
-    )
-    .refine(
-      (texto) => !CERO.test(texto),
-      "El precio tiene que ser mayor que cero",
-    )
-    .transform((texto) => Number(texto)),
+  // Con 15 cifras como mucho, un número de JavaScript guarda el precio exacto.
+  precio_unitario: precioEnTexto.transform(Number),
   moneda: z.string().refine(esMoneda, "Elija la moneda"),
 });
 

@@ -2,10 +2,13 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
+  calcularFactura,
   calcularLinea,
+  calcularLineaEnTexto,
   calcularResumen,
   type LineaCalculada,
   TARIFA_PROPUESTA,
+  TARIFAS,
 } from "./factura-de-exportacion";
 import { aTexto, desdeTexto, type Monto } from "./montos";
 
@@ -112,6 +115,14 @@ describe("tarifa", () => {
     expect(calcular("1", "10", TARIFA_PROPUESTA).ok).toBe(true);
   });
 
+  // Una tarifa de la lista que la línea no admita deja la pantalla sin poder emitir.
+  it("todas las que ofrece la pantalla se pueden calcular", () => {
+    expect(TARIFAS.map(({ codigo }) => codigo)).toContain(TARIFA_PROPUESTA);
+    for (const { codigo } of TARIFAS) {
+      expect(calcular("1", "10", codigo).ok).toBe(true);
+    }
+  });
+
   // Con otro código, el resumen daría por exento un monto que no lo es (decisión 0016).
   it.each([
     ["01", "no sujeta: la factura de exportación no tiene su total"],
@@ -172,6 +183,61 @@ describe("resumen", () => {
       ok: false,
       motivo: "fuera-de-rango",
     });
+  });
+});
+
+// El formulario y el servidor calculan con esta misma función: lo que se ve mientras se
+// escribe tiene que ser lo que se emite.
+describe("factura desde el texto", () => {
+  const enLinea = (cantidad: string, precio: string, tarifa = "10") => ({
+    cantidad,
+    precio_unitario: precio,
+    codigo_tarifa: tarifa,
+  });
+
+  it("calcula las líneas y el resumen de lo que está escrito", () => {
+    const resultado = calcularFactura([
+      enLinea("40", "45"),
+      enLinea("2.125", "1234.56789"),
+    ]);
+
+    if (!resultado.ok) throw new Error(resultado.motivo);
+    expect(
+      resultado.lineas.map(({ montoTotalLinea }) => aTexto(montoTotalLinea)),
+    ).toEqual(["1800.00000", "2623.45677"]);
+    // 1800 + 2623,45677.
+    expect(aTexto(resultado.resumen.totalComprobante)).toBe("4423.45677");
+  });
+
+  // La base devuelve la cantidad con tres decimales y el precio con cinco.
+  it("da lo mismo con los ceros que agrega la base", () => {
+    expect(calcularFactura([enLinea("40.000", "45.00000")])).toEqual(
+      calcularFactura([enLinea("40", "45")]),
+    );
+  });
+
+  it.each([
+    ["la cantidad vacía", enLinea("", "45"), "cantidad-invalida"],
+    ["la cantidad con letras", enLinea("cuatro", "45"), "cantidad-invalida"],
+    ["la cantidad en cero", enLinea("0", "45"), "cantidad-invalida"],
+    ["el precio vacío", enLinea("1", ""), "precio-invalido"],
+    [
+      "el precio con seis decimales",
+      enLinea("1", "1.000001"),
+      "precio-invalido",
+    ],
+    ["otra tarifa", enLinea("1", "45", "08"), "tarifa-no-admitida"],
+  ])("con %s no hay factura", (_caso, mala, motivo) => {
+    expect(calcularLineaEnTexto(mala)).toEqual({ ok: false, motivo });
+    // La primera línea está bien: el motivo tiene que ser el de la que falla.
+    expect(calcularFactura([enLinea("1", "45"), mala])).toEqual({
+      ok: false,
+      motivo,
+    });
+  });
+
+  it("sin líneas no hay factura", () => {
+    expect(calcularFactura([])).toEqual({ ok: false, motivo: "sin-lineas" });
   });
 });
 

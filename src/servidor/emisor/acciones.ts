@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { numeroDeIdentificacionValido } from "@/dominio/identificacion";
 import {
   consultarActividades,
@@ -44,6 +46,8 @@ export async function guardarEmisor(
     );
 
   if (!error) {
+    // Las facturas lo muestran, y su vista previa dice si le falta la dirección.
+    revalidatePath("/facturas", "layout");
     return { guardado: true };
   }
   // El usuario tiene un solo emisor y el guardado lo reemplaza, así que lo único

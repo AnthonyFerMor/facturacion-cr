@@ -55,6 +55,28 @@ export function armarConsecutivo(datos: {
   return { ok: true, consecutivo: `${sucursal}${terminal}${tipo}${relleno}` };
 }
 
+// Un grupo por parte: sucursal, terminal, tipo y número.
+const PARTES_DEL_CONSECUTIVO = /^(\d{3})(\d{5})(\d{2})(\d{10})$/;
+
+export type PartesDelConsecutivo = {
+  sucursal: string;
+  terminal: string;
+  tipo: string;
+  numero: string;
+};
+
+/** Separa un consecutivo en sus cuatro partes para mostrarlo, o `null` si no son 20 dígitos. */
+export function partirConsecutivo(
+  consecutivo: string,
+): PartesDelConsecutivo | null {
+  const grupos = PARTES_DEL_CONSECUTIVO.exec(consecutivo);
+  if (!grupos) {
+    return null;
+  }
+  const [, sucursal, terminal, tipo, numero] = grupos;
+  return { sucursal, terminal, tipo, numero };
+}
+
 const PAIS = "506";
 
 // El formato de cada tipo de cédula lo revisa `identificacion.ts`.

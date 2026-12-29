@@ -39,6 +39,26 @@ export function EnlaceBoton({
   );
 }
 
+/**
+ * Un enlace a un archivo, con el aspecto de un botón. Es un `<a>` común: `next/link` lo
+ * pediría antes de que alguien lo apriete.
+ */
+export function EnlaceDescarga({
+  href,
+  variante = "secundario",
+  children,
+}: {
+  href: string;
+  variante?: Variante;
+  children: ReactNode;
+}) {
+  return (
+    <a href={href} className={clases(variante)}>
+      {children}
+    </a>
+  );
+}
+
 function clases(variante: Variante, ancho = false) {
   return [
     estilos.boton,
