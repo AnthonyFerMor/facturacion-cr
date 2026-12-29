@@ -1,3 +1,5 @@
+import { avisoDeMiles } from "@/servidor/formulario";
+
 // Las cifras van con el formato de es-CR (docs/diseno.md): coma decimal y dos
 // decimales. Un precio guardado con más decimales los muestra todos, hasta los
 // cinco que admite el Anexo, para que lo que se ve sea lo que se factura.
@@ -22,4 +24,9 @@ export function precioParaEditar(precio: number): string {
     ...DECIMALES,
     useGrouping: false,
   }).format(precio);
+}
+
+/** Lo que se avisa junto a un precio que se puede leer de dos maneras, como «1,200». */
+export function avisoDelPrecio(texto: string, moneda: string): string {
+  return avisoDeMiles(texto, (precio) => precioConMoneda(precio, moneda));
 }

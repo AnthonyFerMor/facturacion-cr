@@ -48,6 +48,29 @@ export function numeroEnTexto(
     .refine((texto) => !CERO.test(texto), mensajes.cero);
 }
 
+// De una a tres cifras, un solo separador y tres cifras más: así se escriben los miles.
+const PARECEN_MILES = /^([1-9]\d{0,2})[.,](\d{3})$/;
+
+const CON_MILES = new Intl.NumberFormat("es-CR");
+
+/**
+ * Lo que se avisa junto a un número que se puede leer de dos maneras: «1,200» se guarda como
+ * uno con veinte, y mucha gente escribe así mil doscientos. `mostrar` le da el formato con
+ * que se ve después de guardado. Queda vacío si no hay duda.
+ */
+export function avisoDeMiles(
+  texto: string,
+  mostrar: (numero: number) => string,
+): string {
+  const partes = PARECEN_MILES.exec(texto.trim());
+  if (!partes) {
+    return "";
+  }
+  const enMiles = `${partes[1]}${partes[2]}`;
+  const comoSeGuarda = mostrar(Number(conPunto(texto)));
+  return `Se va a guardar como ${comoSeGuarda}. Si quiso decir ${CON_MILES.format(Number(enMiles))}, escriba ${enMiles}.`;
+}
+
 /** Dice si un texto tiene la forma del `id` de una fila, que es un UUID. */
 export function esId(texto: string): boolean {
   return z.uuid().safeParse(texto).success;
