@@ -46,7 +46,7 @@ El cliente de Supabase habla con Postgres por HTTP y no puede abrir una transacc
 
 ## Flujo de una factura
 
-Estados: `borrador`, `en_cola`, `enviado`, `aceptado`, `rechazado` y `error`. Las transiciones permitidas están en `dominio/estados` y la base las vuelve a comprobar.
+Estados: `borrador`, `en_cola`, `enviado`, `aceptado`, `rechazado` y `error`. Las transiciones permitidas están en `dominio/estados` y la base las vuelve a comprobar. `aceptado` y `rechazado` son finales, y de `error` solo se vuelve a `en_cola`.
 
 1. Borrador. La pantalla guarda el cliente y las líneas, y calcula los montos al mostrarlos. Un borrador se edita y se borra, y no tiene consecutivo ni montos guardados ([decisión 0019](decisiones/0019-que-se-congela-al-emitir.md)).
 2. Emitir. La acción del servidor valida los datos, recalcula los montos, toma el tipo de cambio del día y llama a `emitir_comprobante`. En una sola transacción, la función pasa el borrador a `en_cola` solo si sigue en `borrador`, reserva el consecutivo ([decisión 0006](decisiones/0006-consecutivos-en-la-base.md)), guarda la fecha de emisión, el código de seguridad y la copia de emisor, receptor, líneas y totales, y crea el trabajo `enviar`. Un segundo clic encuentra el comprobante ya emitido y no crea otro. Si el borrador cambió después de que el servidor calculó los montos, no se emite. Desde ese momento la base rechaza cualquier cambio a los datos del comprobante.
