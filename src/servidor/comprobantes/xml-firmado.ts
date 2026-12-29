@@ -4,33 +4,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Ambiente } from "@/dominio/ambientes";
-import { diaDeCostaRica } from "@/dominio/fechas";
 import { armarXml, type ComprobanteEmitido } from "@/hacienda/armado";
 import { firmarComprobante, type ResultadoDeFirma } from "@/hacienda/firma";
 
 import { abrirLlave } from "../credenciales/cifradas";
 import { crearClienteDeServicio } from "../supabase/servicio";
 import type { Database } from "../supabase/tipos";
-
-/** El bucket privado con los archivos de los comprobantes. Lo crea una migración. */
-export const BUCKET_DE_COMPROBANTES = "comprobantes";
-
-// Lo que contesta Storage cuando ya hay un archivo en esa ruta.
-const YA_EXISTE = "409";
+import { bajarArchivo, guardarArchivo, rutaDelArchivo } from "./archivos";
 
 type Servicio = SupabaseClient<Database>;
 
-/** `emisor/ambiente/año/mes/`, con el mes de Costa Rica en que se emitió. */
-function carpetaDe(comprobante: ComprobanteEmitido): string {
-  const emision = diaDeCostaRica(new Date(comprobante.fecha_emision));
-  if (!emision.ok) {
-    throw new Error(`El comprobante no tiene carpeta: ${emision.motivo}`);
-  }
-  const [anio, mes] = emision.dia.split("-");
-  return `${comprobante.emisor_id}/${comprobante.ambiente}/${anio}/${mes}`;
-}
-
-async function leerEmitido(
+/** Un comprobante emitido con sus líneas. Un borrador lanza. */
+export async function leerEmitido(
   supabase: Servicio,
   id: string,
 ): Promise<ComprobanteEmitido> {
@@ -51,32 +36,8 @@ async function leerEmitido(
   return data as ComprobanteEmitido;
 }
 
-async function bajar(supabase: Servicio, ruta: string): Promise<string> {
-  const { data, error } = await supabase.storage
-    .from(BUCKET_DE_COMPROBANTES)
-    .download(ruta);
-  if (error) {
-    throw new Error(`No se pudo leer el XML firmado: ${error.message}`);
-  }
-  return data.text();
-}
-
-/** Guarda el XML. Devuelve `false`, sin cambiar nada, si ya había uno. */
-async function subir(
-  supabase: Servicio,
-  ruta: string,
-  xml: string,
-): Promise<boolean> {
-  const { error } = await supabase.storage
-    .from(BUCKET_DE_COMPROBANTES)
-    .upload(ruta, Buffer.from(xml, "utf8"), {
-      contentType: "application/xml",
-      upsert: false,
-    });
-  if (error && error.statusCode !== YA_EXISTE) {
-    throw new Error(`No se pudo guardar el XML firmado: ${error.message}`);
-  }
-  return !error;
+async function bajarXml(supabase: Servicio, ruta: string): Promise<string> {
+  return (await bajarArchivo(supabase, ruta)).toString("utf8");
 }
 
 /**
@@ -91,12 +52,12 @@ export async function obtenerXmlFirmado(
   const supabase = crearClienteDeServicio();
   const comprobante = await leerEmitido(supabase, comprobanteId);
   const armado = armarXml(comprobante);
-  const ruta = `${carpetaDe(comprobante)}/${armado.clave}.xml`;
+  const ruta = rutaDelArchivo(comprobante, `${armado.clave}.xml`);
 
   // La clave se escribe después del archivo: si está, el archivo también.
   if (comprobante.clave) {
     const { clave, fechaEmision, emisor } = armado;
-    const xml = await bajar(supabase, ruta);
+    const xml = await bajarXml(supabase, ruta);
     return { ok: true, firmado: { clave, fechaEmision, emisor, xml } };
   }
 
@@ -113,8 +74,12 @@ export async function obtenerXmlFirmado(
   let { firmado } = resultado;
   // Otra llamada pudo guardarlo primero, o una anterior se cortó antes de escribir la
   // clave. Cada firma lleva su hora y da otro XML: vale el que quedó guardado.
-  if (!(await subir(supabase, ruta, firmado.xml))) {
-    firmado = { ...firmado, xml: await bajar(supabase, ruta) };
+  const esNuevo = await guardarArchivo(supabase, ruta, {
+    contenido: Buffer.from(firmado.xml, "utf8"),
+    tipo: "application/xml",
+  });
+  if (!esNuevo) {
+    firmado = { ...firmado, xml: await bajarXml(supabase, ruta) };
   }
 
   const { error } = await supabase

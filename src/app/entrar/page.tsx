@@ -6,9 +6,9 @@ import { Factura } from "@/componentes/factura";
 import { Marca } from "@/componentes/marca";
 import { Plancha } from "@/componentes/plancha";
 import { PRIMER_NUMERO, TIPO_EXPORTACION } from "@/dominio/clave";
-import { COMPROBANTE_DE_PRUEBA } from "@/servidor/pdf/comprobante-de-prueba";
 
 import estilos from "./entrar.module.css";
+import { FACTURA_DE_EJEMPLO } from "./factura-de-ejemplo";
 import { FormularioEntrar } from "./formulario";
 
 export const metadata: Metadata = { title: "Entrar a Facturación CR" };
@@ -51,10 +51,9 @@ export default function PaginaEntrar({ searchParams }: PageProps<"/entrar">) {
   );
 }
 
-/** La factura inventada con la que se prueba el PDF, dibujada en la pantalla. */
 function FacturaDeEjemplo() {
   const { emisor, cliente, lineas, total, tipoDeCambio, totalEnColones } =
-    COMPROBANTE_DE_PRUEBA;
+    FACTURA_DE_EJEMPLO;
   return (
     <Plancha
       semilla={emisor.identificacion}

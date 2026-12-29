@@ -1,5 +1,7 @@
 import path from "node:path";
 
+import type { ReactNode } from "react";
+
 import {
   Document,
   Font,
@@ -20,19 +22,38 @@ import { partirClave } from "@/dominio/clave";
 // Todo llega como texto, ya calculado y con su formato. Así el PDF no puede redondear
 // un monto ni mostrar uno distinto del que tiene el comprobante.
 export type ComprobanteParaPdf = {
+  /** Un comprobante del modo simulado lleva la marca en todas las páginas. */
+  simulado: boolean;
   clave: string;
+  consecutivo: string;
   fecha: string;
-  emisor: Parte;
+  emisor: Parte & { codigoPostal: string; actividad: string };
   cliente: Parte;
-  lineas: Linea[];
-  total: string;
+  condicionDeVenta: string;
+  medioDePago: string;
+  moneda: string;
   tipoDeCambio: string;
-  totalEnColones: string;
+  tarifa: string;
+  lineas: Linea[];
+  serviciosExentos: string;
+  venta: string;
+  ventaNeta: string;
+  impuesto: string;
+  total: string;
 };
 
-type Parte = { nombre: string; identificacion: string };
+type Parte = {
+  nombre: string;
+  tipoDeIdentificacion: string;
+  identificacion: string;
+  correo: string;
+  /** Un cliente puede no tenerla. */
+  direccion: string | null;
+};
 type Linea = {
+  cabys: string;
   detalle: string;
+  unidad: string;
   cantidad: string;
   precio: string;
   total: string;
@@ -71,9 +92,17 @@ Font.register({
   ),
 });
 
+// Entran en cualquier columna: un monto, como mucho, tiene 19 caracteres.
+const LARGO_SIN_CORTAR = 20;
+
 // La librería corta con guion las palabras que no caben, con reglas del inglés. Acá pasan
-// enteras a la línea siguiente.
-Font.registerHyphenationCallback((palabra) => [palabra]);
+// enteras a la línea siguiente. Las muy largas, como un correo o una dirección web, se
+// cortan donde haga falta y sin guion: enteras se salen de su columna y tapan los montos.
+Font.registerHyphenationCallback((palabra) =>
+  palabra.length <= LARGO_SIN_CORTAR
+    ? [palabra]
+    : Array.from(palabra, (letra) => ({ string: letra, hyphen: null })),
+);
 
 /** Arma el PDF del comprobante en memoria. */
 export function generarPdf(comprobante: ComprobanteParaPdf): Promise<Buffer> {
@@ -81,64 +110,134 @@ export function generarPdf(comprobante: ComprobanteParaPdf): Promise<Buffer> {
 }
 
 function Comprobante(comprobante: ComprobanteParaPdf) {
+  const { emisor, cliente, moneda } = comprobante;
   return (
     <Document title={`Comprobante ${comprobante.clave}`} language="es-CR">
       <Page size="LETTER" style={estilos.pagina}>
+        {comprobante.simulado ? <MarcaDeSimulado /> : null}
+
+        {/* La nota 1 del Anexo pide juntos el tipo de documento, la clave y el consecutivo. */}
         <View style={estilos.cabeza}>
-          <View style={estilos.emisor}>
+          <View style={estilos.numeros}>
             <Text style={estilos.tipo}>Factura electrónica de exportación</Text>
-            <Text style={estilos.nombreDelEmisor}>
-              {comprobante.emisor.nombre}
+            <Text style={estilos.fuerte}>
+              Consecutivo: {comprobante.consecutivo}
             </Text>
-            <Text style={estilos.dato}>
-              Identificación: {comprobante.emisor.identificacion}
-            </Text>
+            <Clave clave={comprobante.clave} />
           </View>
-          <Timbre semilla={comprobante.emisor.identificacion} />
+          <Timbre semilla={emisor.identificacion} />
         </View>
 
         <View style={estilos.partes}>
-          <View style={estilos.cliente}>
-            <Text style={estilos.dato}>Cliente</Text>
-            <Text style={estilos.nombre}>{comprobante.cliente.nombre}</Text>
+          <Persona titulo="Emisor" parte={emisor}>
             <Text style={estilos.dato}>
-              Identificación: {comprobante.cliente.identificacion}
+              Código postal: {emisor.codigoPostal}
             </Text>
-          </View>
-          <View style={estilos.fecha}>
-            <Text style={estilos.dato}>Fecha de emisión</Text>
-            <Text style={estilos.nombre}>{comprobante.fecha}</Text>
-          </View>
+            <Text style={estilos.dato}>
+              Actividad económica: {emisor.actividad}
+            </Text>
+          </Persona>
+          <Persona titulo="Cliente" parte={cliente} />
+        </View>
+
+        <View style={estilos.condiciones}>
+          <Condicion nombre="Fecha de emisión" valor={comprobante.fecha} />
+          <Condicion
+            nombre="Condición de venta"
+            valor={comprobante.condicionDeVenta}
+          />
+          <Condicion nombre="Medio de pago" valor={comprobante.medioDePago} />
+          <Condicion nombre="Moneda" valor={moneda} />
+          <Condicion nombre="Tipo de cambio" valor={comprobante.tipoDeCambio} />
         </View>
 
         <View style={[estilos.fila, estilos.encabezado]}>
           <Text style={estilos.detalle}>Detalle</Text>
-          <Text style={estilos.cifra}>Cantidad</Text>
-          <Text style={estilos.cifra}>Precio (USD)</Text>
-          <Text style={estilos.cifra}>Total (USD)</Text>
+          <Text style={estilos.unidad}>Unidad</Text>
+          <Text style={estilos.cantidad}>Cantidad</Text>
+          <Text style={estilos.monto}>Precio ({moneda})</Text>
+          <Text style={estilos.monto}>Total ({moneda})</Text>
         </View>
         {comprobante.lineas.map((linea, indice) => (
           <View key={indice} style={estilos.fila} wrap={false}>
-            <Text style={estilos.detalle}>{linea.detalle}</Text>
-            <Text style={estilos.cifra}>{linea.cantidad}</Text>
-            <Text style={estilos.cifra}>{linea.precio}</Text>
-            <Text style={[estilos.cifra, estilos.fuerte]}>{linea.total}</Text>
+            <View style={estilos.detalle}>
+              <Text>{linea.detalle}</Text>
+              <Text style={estilos.nota}>CAByS {linea.cabys}</Text>
+            </View>
+            <Text style={estilos.unidad}>{linea.unidad}</Text>
+            <Text style={estilos.cantidad}>{linea.cantidad}</Text>
+            <Text style={estilos.monto}>{linea.precio}</Text>
+            <Text style={[estilos.monto, estilos.fuerte]}>{linea.total}</Text>
           </View>
         ))}
 
         <View style={estilos.totales} wrap={false}>
+          <Renglon
+            nombre="Servicios exentos"
+            monto={comprobante.serviciosExentos}
+          />
+          <Renglon nombre="Total de la venta" monto={comprobante.venta} />
+          <Renglon nombre="Venta neta" monto={comprobante.ventaNeta} />
+          <Renglon
+            nombre={`IVA (${comprobante.tarifa})`}
+            monto={comprobante.impuesto}
+          />
           <Text style={estilos.total}>Total: {comprobante.total}</Text>
-          <Text style={estilos.dato}>
-            Tipo de cambio: {comprobante.tipoDeCambio}
-          </Text>
-          <Text style={estilos.dato}>
-            Total en colones: {comprobante.totalEnColones}
-          </Text>
         </View>
-
-        <Clave clave={comprobante.clave} />
       </Page>
     </Document>
+  );
+}
+
+function MarcaDeSimulado() {
+  return (
+    <View style={estilos.simulado} fixed>
+      <Text style={estilos.simuladoTitulo}>Simulado</Text>
+      <Text>No se envió a Hacienda y no tiene validez fiscal.</Text>
+    </View>
+  );
+}
+
+function Persona({
+  titulo,
+  parte,
+  children,
+}: {
+  titulo: string;
+  parte: Parte;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={estilos.parte}>
+      <Text style={estilos.dato}>{titulo}</Text>
+      <Text style={estilos.nombre}>{parte.nombre}</Text>
+      <Text style={estilos.dato}>
+        {parte.tipoDeIdentificacion}: {parte.identificacion}
+      </Text>
+      <Text style={estilos.dato}>{parte.correo}</Text>
+      {parte.direccion ? (
+        <Text style={estilos.dato}>{parte.direccion}</Text>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+function Condicion({ nombre, valor }: { nombre: string; valor: string }) {
+  return (
+    <View>
+      <Text style={estilos.nota}>{nombre}</Text>
+      <Text>{valor}</Text>
+    </View>
+  );
+}
+
+function Renglon({ nombre, monto }: { nombre: string; monto: string }) {
+  return (
+    <View style={estilos.renglon}>
+      <Text style={estilos.dato}>{nombre}</Text>
+      <Text>{monto}</Text>
+    </View>
   );
 }
 
@@ -170,7 +269,7 @@ function Timbre({ semilla }: { semilla: string }) {
 function Clave({ clave }: { clave: string }) {
   const resultado = partirClave(clave);
   return (
-    <View style={estilos.clave} wrap={false}>
+    <View style={estilos.clave}>
       <Text style={estilos.fuerte}>Clave: {clave}</Text>
       {resultado.ok ? (
         <View style={estilos.partesDeLaClave}>
@@ -215,23 +314,45 @@ const estilos = StyleSheet.create({
     lineHeight: 1.5,
     color: COLOR.texto,
   },
-  cabeza: { flexDirection: "row", justifyContent: "space-between", gap: 24 },
-  emisor: { flex: 1 },
-  tipo: { fontSize: 11, color: COLOR.textoSuave, marginBottom: 8 },
-  nombreDelEmisor: {
+  simulado: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 24,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    border: `1 solid ${COLOR.texto}`,
+  },
+  simuladoTitulo: {
     fontFamily: FUENTE_DE_TITULO,
-    fontSize: 24,
+    fontSize: 16,
     lineHeight: 1.2,
-    marginBottom: 4,
+  },
+  cabeza: { flexDirection: "row", justifyContent: "space-between", gap: 24 },
+  numeros: { flex: 1 },
+  tipo: {
+    fontFamily: FUENTE_DE_TITULO,
+    fontSize: 18,
+    lineHeight: 1.2,
+    marginBottom: 8,
   },
   timbre: { width: 84, height: 84 },
   dato: { color: COLOR.textoSuave },
   nombre: { fontSize: 12, fontWeight: MEDIA },
-  partes: { flexDirection: "row", marginTop: 32, marginBottom: 32 },
-  cliente: { flex: 2 },
-  fecha: { flex: 1, alignItems: "flex-end" },
+  partes: { flexDirection: "row", gap: 24, marginTop: 24 },
+  parte: { flex: 1 },
+  condiciones: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+    marginVertical: 24,
+    paddingVertical: 8,
+    borderTop: `1 solid ${COLOR.linea}`,
+    borderBottom: `1 solid ${COLOR.linea}`,
+  },
   fila: {
     flexDirection: "row",
+    gap: 8,
     paddingVertical: 8,
     borderBottom: `1 solid ${COLOR.linea}`,
   },
@@ -240,22 +361,24 @@ const estilos = StyleSheet.create({
     borderBottomColor: COLOR.texto,
     color: COLOR.textoSuave,
   },
-  detalle: { flex: 3, paddingRight: 12 },
-  cifra: { flex: 1, textAlign: "right" },
+  detalle: { flex: 1 },
+  unidad: { width: 72 },
+  cantidad: { width: 76, textAlign: "right" },
+  monto: { width: 98, textAlign: "right" },
   fuerte: { fontWeight: MEDIA },
   totales: { marginTop: 20, alignItems: "flex-end" },
+  renglon: {
+    width: 240,
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
   total: {
     fontFamily: FUENTE_DE_TITULO,
     fontSize: 20,
     lineHeight: 1.3,
-    marginBottom: 4,
+    marginTop: 8,
   },
-  clave: {
-    marginTop: "auto",
-    paddingTop: 12,
-    borderTop: `1 solid ${COLOR.linea}`,
-    fontSize: 9,
-  },
-  partesDeLaClave: { flexDirection: "row", gap: 14, marginTop: 8 },
+  clave: { fontSize: 9 },
+  partesDeLaClave: { flexDirection: "row", gap: 14, marginTop: 4 },
   nota: { fontSize: 8, color: COLOR.textoSuave },
 });
