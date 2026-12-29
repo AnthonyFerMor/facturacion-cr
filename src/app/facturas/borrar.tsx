@@ -25,7 +25,7 @@ export function BorrarBorrador({ id }: { id: string }) {
   return (
     <div>
       <Boton onClick={() => dialogo.current?.showModal()}>
-        Borrar borrador
+        Borrar este borrador
       </Boton>
       <dialog
         ref={dialogo}
@@ -41,7 +41,7 @@ export function BorrarBorrador({ id }: { id: string }) {
         <div className={estilos.botones}>
           <Boton onClick={() => dialogo.current?.close()}>Cancelar</Boton>
           {/* Va dentro del formulario de la factura: un <form> adentro de otro no vale. */}
-          <Boton disabled={borrando} onClick={() => startTransition(borrar)}>
+          <Boton ocupado={borrando} onClick={() => startTransition(borrar)}>
             {borrando ? "Borrando…" : "Sí, borrarlo"}
           </Boton>
         </div>

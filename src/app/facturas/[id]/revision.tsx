@@ -34,6 +34,9 @@ import {
 } from "../papel";
 import { TipoDeCambioAMano } from "../tipo-de-cambio";
 
+/** Las dos constantes que van en el XML, `CONDICION_DE_VENTA` y `MEDIO_DE_PAGO`, en palabras. */
+const FORMA_DE_PAGO = "Al contado, por transferencia o depósito bancario";
+
 /**
  * La vista previa de un borrador, armada con lo guardado, y el botón que lo emite. Si algo
  * falta para poder emitirlo, en lugar del botón va qué es y dónde se completa.
@@ -50,13 +53,14 @@ export async function Revision({
   const preparacion = await prepararEmision(supabase, borrador, ahora);
   const { montos, tipoDeCambio } = preparacion;
   const total = montos?.resumen.totalComprobante ?? null;
+  const editar = { href: `/facturas/${id}/editar`, texto: "Volver a editar" };
 
   return (
     <>
       <Cabeza
         titulo="Revise antes de emitir"
         descripcion="Después de emitir, la factura no se puede cambiar ni borrar"
-        volver={{ href: "/facturas", texto: "Volver a facturas" }}
+        volver={editar}
       />
       <div className={estilos.revision}>
         <Plancha
@@ -92,8 +96,8 @@ export async function Revision({
             <dl className={estilos.datos}>
               <Dato nombre="Para">{cliente.nombre}</Dato>
               {total === null ? null : (
-                <Dato nombre="Por">
-                  <Importe total={total} tipoDeCambio={tipoDeCambio} />
+                <Dato nombre="Por" nota={enColones(total, tipoDeCambio)}>
+                  <span className={estilos.monto}>{enDolares(total)}</span>
                 </Dato>
               )}
               {tipoDeCambio ? (
@@ -106,7 +110,20 @@ export async function Revision({
               <Dato nombre="Con fecha">
                 {fechaDelInstante(ahora.toISOString())}
               </Dato>
-              <Dato nombre="Ambiente">
+              <Dato
+                nombre="Forma de pago"
+                nota="Por ahora toda factura sale así"
+              >
+                {FORMA_DE_PAGO}
+              </Dato>
+              <Dato
+                nombre="Ambiente"
+                nota={
+                  emisor.ambiente === "simulado"
+                    ? "Nada se envía a Hacienda"
+                    : undefined
+                }
+              >
                 {ambienteDelEmisor(emisor.ambiente)?.nombre}
               </Dato>
             </dl>
@@ -122,9 +139,12 @@ export async function Revision({
               {preparacion.ok ? (
                 <BotonDeEmitir id={id} huella={preparacion.huella} />
               ) : null}
-              <EnlaceBoton href={`/facturas/${id}/editar`}>
-                Editar borrador
-              </EnlaceBoton>
+              <EnlaceBoton href={editar.href}>{editar.texto}</EnlaceBoton>
+              {preparacion.ok ? (
+                <p className={estilos.nota}>
+                  Aunque toque el botón dos veces, sale una sola factura.
+                </p>
+              ) : null}
             </div>
           </section>
         </div>
@@ -133,31 +153,28 @@ export async function Revision({
   );
 }
 
-function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
+/** Un renglón de lo que se va a emitir. La `nota` va debajo, más chica. */
+function Dato({
+  nombre,
+  nota,
+  children,
+}: {
+  nombre: string;
+  nota?: string;
+  children: ReactNode;
+}) {
   return (
     <div className={estilos.fila}>
       <dt>{nombre}</dt>
       <dd>{children}</dd>
+      {nota ? <dd className={estilos.dato}>{nota}</dd> : null}
     </div>
   );
 }
 
-function Importe({
-  total,
-  tipoDeCambio,
-}: {
-  total: Monto;
-  tipoDeCambio: TipoDeCambio | null;
-}) {
-  const colones = tipoDeCambio
-    ? equivalenteEnColones(total, tipoDeCambio.venta)
-    : null;
-  return (
-    <>
-      <p className={estilos.monto}>{enDolares(total)}</p>
-      {colones ? <p className={estilos.dato}>Equivale a {colones}</p> : null}
-    </>
-  );
+function enColones(total: Monto, cambio: TipoDeCambio | null) {
+  const colones = cambio && equivalenteEnColones(total, cambio.venta);
+  return colones ? `Equivale a ${colones}` : undefined;
 }
 
 function LoQueFalta({

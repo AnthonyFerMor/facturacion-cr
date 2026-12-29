@@ -19,11 +19,16 @@ import {
 } from "./esquema";
 import { leerFactura } from "./factura";
 
-export type EstadoDelBorrador = {
+type FallaDelBorrador = {
   /** Errores que van junto a su control. */
   errores?: ErroresDelBorrador;
   /** Un error que no es de ningún control. */
   error?: string;
+};
+
+export type EstadoDelBorrador = FallaDelBorrador & {
+  /** El último guardado desde el formulario abierto. El siguiente cambia ese borrador. */
+  guardado?: { id: string; instante: string };
 };
 
 /** Por qué no se pudo emitir o firmar y, si se arregla en otra pantalla, cuál es. */
@@ -47,7 +52,7 @@ const NO_SE_BORRO =
 const YA_NO_EXISTE =
   "Ese borrador ya no existe. Vuelva a la lista de facturas.";
 
-const ERRORES_AL_GUARDAR: Readonly<Record<string, EstadoDelBorrador>> = {
+const ERRORES_AL_GUARDAR: Readonly<Record<string, FallaDelBorrador>> = {
   // La política solo frena a quien todavía no tiene emisor.
   [SIN_PERMISO]: {
     error: "Antes de guardar una factura, complete los datos del emisor.",
@@ -64,25 +69,46 @@ function refrescar() {
 }
 
 /**
- * Guarda un borrador nuevo o, si llega un `id`, reemplaza ese. Después lleva a su vista
- * previa o, si se apretó «Guardar borrador», a la lista.
+ * Guarda un borrador nuevo o, si llega un `id`, reemplaza ese. «Revisar y emitir» lleva
+ * después a su vista previa; «Guardar borrador» deja a la persona donde está.
  */
 export async function guardarBorrador(
   id: string | null,
-  _anterior: EstadoDelBorrador,
+  { guardado }: EstadoDelBorrador,
   datos: FormData,
 ): Promise<EstadoDelBorrador> {
+  // Una factura nueva ya guardada una vez es ese borrador: sin esto, cada guardado crea otro.
+  const resultado = await guardar(guardado?.id ?? id, datos);
+  if (!resultado.ok) {
+    return { ...resultado.falla, guardado };
+  }
+
+  refrescar();
+  if (datos.get("siguiente") === "revisar") {
+    // Reemplaza al formulario en el historial: si «Atrás» volviera al de una factura
+    // nueva, guardarlo otra vez dejaría dos borradores.
+    redirect(`${LISTA}/${resultado.id}`, RedirectType.replace);
+  }
+  return {
+    guardado: { id: resultado.id, instante: new Date().toISOString() },
+  };
+}
+
+async function guardar(
+  id: string | null,
+  datos: FormData,
+): Promise<{ ok: true; id: string } | { ok: false; falla: FallaDelBorrador }> {
   const revision = revisarBorrador(valoresDelFormulario(datos));
   if (!revision.ok) {
-    return { errores: revision.errores };
+    return { ok: false, falla: { errores: revision.errores } };
   }
 
   const { supabase } = await clienteConSesion();
   if (id !== null && !esId(id)) {
-    return { error: YA_NO_EXISTE };
+    return { ok: false, falla: { error: YA_NO_EXISTE } };
   }
   const { cliente_id, lineas } = revision.borrador;
-  const { data: guardado, error } = await supabase.rpc("guardar_borrador", {
+  const { data: guardada, error } = await supabase.rpc("guardar_borrador", {
     p_cliente_id: cliente_id,
     p_lineas: lineas,
     p_comprobante_id: id ?? undefined,
@@ -92,20 +118,12 @@ export async function guardarBorrador(
     if (!conocido) {
       registrarError("No se pudo guardar el borrador", { codigo: error.code });
     }
-    return conocido ?? { error: NO_SE_GUARDO };
+    return { ok: false, falla: conocido ?? { error: NO_SE_GUARDO } };
   }
   // La función devuelve nulo si el borrador se borró o es de otro emisor.
-  if (!guardado) {
-    return { error: YA_NO_EXISTE };
-  }
-
-  refrescar();
-  // Reemplaza al formulario en el historial: si «Atrás» volviera al de una factura nueva,
-  // guardarlo otra vez dejaría dos borradores.
-  redirect(
-    datos.get("siguiente") === "revisar" ? `${LISTA}/${guardado}` : LISTA,
-    RedirectType.replace,
-  );
+  return guardada
+    ? { ok: true, id: guardada }
+    : { ok: false, falla: { error: YA_NO_EXISTE } };
 }
 
 /** Borra un borrador con sus líneas. Una factura emitida no se borra. */

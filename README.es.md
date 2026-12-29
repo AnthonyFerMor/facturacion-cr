@@ -4,7 +4,7 @@
 
 App web de facturación electrónica de Costa Rica para trabajadores independientes que les cobran a clientes del exterior. Emite la factura electrónica de exportación (tipo 09, versión 4.4) en dólares, la envía a Hacienda, le da seguimiento hasta que la aceptan o la rechazan, y guarda el XML firmado, el PDF y la respuesta.
 
-Estado: en desarrollo. Se entra con un enlace por correo y se guardan el emisor, los clientes del exterior y los servicios; todavía no emite facturas. El plan y las decisiones de diseño están en `docs/`, y el avance se sigue en los [milestones](https://github.com/AnthonyFerMor/facturacion-cr/milestones).
+Estado: en desarrollo. Se entra con un enlace por correo, se guardan el emisor, los clientes del exterior y los servicios, y se emite una factura de exportación y se baja su XML firmado; todavía no envía nada a Hacienda. El plan y las decisiones de diseño están en `docs/`, y el avance se sigue en los [milestones](https://github.com/AnthonyFerMor/facturacion-cr/milestones).
 
 ## Por qué existe
 

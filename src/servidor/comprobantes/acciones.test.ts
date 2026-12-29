@@ -62,8 +62,19 @@ function formulario(cambios: Record<string, string> = {}) {
   return datos;
 }
 
-const guardar = (id: string | null = null, cambios?: Record<string, string>) =>
-  guardarBorrador(id, {}, formulario(cambios));
+const guardar = (
+  id: string | null = null,
+  cambios?: Record<string, string>,
+  estado: Parameters<typeof guardarBorrador>[1] = {},
+) => guardarBorrador(id, estado, formulario(cambios));
+
+/** Lo que contesta la acción cuando guardó y la persona sigue en el formulario. */
+const GUARDADO = {
+  guardado: {
+    id: ID,
+    instante: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
+  },
+};
 
 let registro: ReturnType<typeof vi.spyOn>;
 const registrados = () =>
@@ -83,7 +94,7 @@ afterEach(() => registro.mockRestore());
 
 describe("guardar un borrador", () => {
   it("manda el cliente y todas las líneas en una sola llamada", async () => {
-    await expect(guardar()).rejects.toThrow("NEXT_REDIRECT");
+    expect(await guardar()).toEqual(GUARDADO);
 
     expect(dobles.rpc).toHaveBeenCalledExactlyOnceWith("guardar_borrador", {
       p_cliente_id: CLIENTE,
@@ -100,11 +111,42 @@ describe("guardar un borrador", () => {
       p_comprobante_id: undefined,
     });
     expect(revalidatePath).toHaveBeenCalledWith("/facturas", "layout");
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("con un id reemplaza ese borrador", async () => {
-    await expect(guardar(ID)).rejects.toThrow("NEXT_REDIRECT");
+    await guardar(ID);
 
+    expect(dobles.rpc.mock.lastCall?.[1]).toMatchObject({
+      p_comprobante_id: ID,
+    });
+  });
+
+  // «Guardar borrador» no saca de la pantalla. Si la acción no recordara cuál guardó, cada
+  // clic en una factura nueva dejaría otro borrador en la lista.
+  it("una factura nueva guardada dos veces es un solo borrador", async () => {
+    const estado = await guardar();
+    await guardar(null, {}, estado);
+
+    expect(dobles.rpc.mock.lastCall?.[1]).toMatchObject({
+      p_comprobante_id: ID,
+    });
+  });
+
+  it("una falla no olvida el borrador ya guardado", async () => {
+    const estado = await guardar();
+    dobles.rpc.mockResolvedValueOnce({ data: null, error: { code: "08006" } });
+
+    const conFalla = await guardar(null, {}, estado);
+    expect(conFalla).toEqual({
+      error: "No se pudo guardar el borrador. Intente de nuevo en un momento.",
+      guardado: estado.guardado,
+    });
+
+    const conError = await guardar(null, { "cantidad-1": "" }, conFalla);
+    expect(conError).toMatchObject({ guardado: estado.guardado });
+
+    await guardar(null, {}, conError);
     expect(dobles.rpc.mock.lastCall?.[1]).toMatchObject({
       p_comprobante_id: ID,
     });
@@ -112,20 +154,18 @@ describe("guardar un borrador", () => {
 
   // Con «push», «Atrás» volvería al formulario de una factura nueva ya guardada, y
   // guardarlo otra vez dejaría dos borradores.
-  it.each([
-    ["«Revisar y emitir»", { siguiente: "revisar" }, `/facturas/${ID}`],
-    ["«Guardar borrador»", { siguiente: "lista" }, "/facturas"],
-  ])(
-    "%s lleva a su pantalla en lugar del formulario",
-    async (_caso, boton, ruta) => {
-      await expect(guardar(null, boton)).rejects.toThrow("NEXT_REDIRECT");
+  it("«Revisar y emitir» guarda y lleva a la vista previa en lugar del formulario", async () => {
+    await expect(guardar(null, { siguiente: "revisar" })).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
 
-      expect(redirect).toHaveBeenCalledExactlyOnceWith(
-        ruta,
-        RedirectType.replace,
-      );
-    },
-  );
+    expect(dobles.rpc).toHaveBeenCalledTimes(1);
+    expect(revalidatePath).toHaveBeenCalledWith("/facturas", "layout");
+    expect(redirect).toHaveBeenCalledExactlyOnceWith(
+      `/facturas/${ID}`,
+      RedirectType.replace,
+    );
+  });
 
   it("con un dato que no sirve, devuelve el error y no llega a la base", async () => {
     expect(await guardar(null, { "cantidad-1": "0" })).toEqual({

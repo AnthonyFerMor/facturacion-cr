@@ -15,6 +15,7 @@ import {
   montoGuardado,
   totalEnColones,
 } from "../cifras";
+import { CopiarClave } from "../copiar";
 import { FirmaPendiente } from "../emision";
 import { COMO_SE_DICE } from "../estados";
 import estilos from "../facturas.module.css";
@@ -124,6 +125,7 @@ function Clave({ clave }: { clave: string }) {
       ) : (
         <p className={estilos.texto}>{clave}</p>
       )}
+      <CopiarClave clave={clave} />
     </section>
   );
 }

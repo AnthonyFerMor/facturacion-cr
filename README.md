@@ -4,7 +4,7 @@
 
 A web app for electronic invoicing in Costa Rica, made for freelancers who bill clients abroad. It issues the export invoice (document type 09, version 4.4) in US dollars, sends it to the tax authority (Ministerio de Hacienda), follows it until it is accepted or rejected, and keeps the signed XML, the PDF and the response.
 
-Status: in development. You can sign in with an email link and save the issuer profile, foreign customers and services; it does not issue invoices yet. The plan and the design decisions are in `docs/`, in Spanish, and the work is tracked in the [milestones](https://github.com/AnthonyFerMor/facturacion-cr/milestones).
+Status: in development. You can sign in with an email link, save the issuer profile, foreign customers and services, and issue an export invoice and download its signed XML; it does not send anything to Hacienda yet. The plan and the design decisions are in `docs/`, in Spanish, and the work is tracked in the [milestones](https://github.com/AnthonyFerMor/facturacion-cr/milestones).
 
 ## Why it exists
 

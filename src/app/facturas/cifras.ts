@@ -4,6 +4,7 @@
 import { diaDeCostaRica } from "@/dominio/fechas";
 import { aTexto, desdeTexto, type Monto, multiplicar } from "@/dominio/montos";
 import type { FuenteDelTipoDeCambio } from "@/dominio/tipo-de-cambio";
+import { avisoDeMiles } from "@/servidor/formulario";
 
 import { precioConMoneda } from "../servicios/precio";
 
@@ -81,6 +82,13 @@ export function cantidadEnTexto(cantidad: string, conMiles = true): string {
   }).format(Number(cantidad));
 }
 
+/** Lo que se avisa junto a una cantidad que se puede leer de dos maneras, como «1,250». */
+export function avisoDeLaCantidad(texto: string, unidad: string): string {
+  return avisoDeMiles(texto, (cantidad) =>
+    `${cantidadEnTexto(String(cantidad))} ${unidad}`.trim(),
+  );
+}
+
 const FECHA_LARGA = new Intl.DateTimeFormat("es-CR", {
   dateStyle: "long",
   // El día ya es el de Costa Rica: leído como UTC no se corre.
@@ -90,6 +98,18 @@ const FECHA_LARGA = new Intl.DateTimeFormat("es-CR", {
 /** Un día de Costa Rica, como «2026-12-29», en palabras: «29 de diciembre de 2026». */
 export function fechaDelDia(dia: string): string {
   return FECHA_LARGA.format(new Date(`${dia}T00:00:00Z`));
+}
+
+const HORA = new Intl.DateTimeFormat("es-CR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "America/Costa_Rica",
+});
+
+/** La hora de Costa Rica de un instante: «14:32». */
+export function horaDelInstante(instante: string): string {
+  return HORA.format(new Date(instante));
 }
 
 /** El día de Costa Rica en que cae un instante que viene de la base. */

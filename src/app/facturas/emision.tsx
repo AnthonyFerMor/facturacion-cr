@@ -35,8 +35,8 @@ function useRespuesta(estado: EstadoDeLaFactura): EstadoDeLaFactura {
 
 /**
  * Emite el borrador que muestra la vista previa. `huella` resume lo que se ve: si lo
- * guardado cambió, el servidor no emite. Deshabilitarlo mientras corre es para que se vea
- * que está trabajando; que salga una sola factura lo asegura la base.
+ * guardado cambió, el servidor no emite. Mientras corre no responde, para que se vea que
+ * está trabajando; que salga una sola factura lo asegura la base.
  */
 export function BotonDeEmitir({ id, huella }: { id: string; huella: string }) {
   const [estado, emitir, emitiendo] = useActionState(
@@ -46,7 +46,7 @@ export function BotonDeEmitir({ id, huella }: { id: string; huella: string }) {
   const respuesta = useRespuesta(estado);
   return (
     <form action={emitir} className={estilos.acciones}>
-      <Boton type="submit" variante="principal" ancho disabled={emitiendo}>
+      <Boton type="submit" variante="principal" ancho ocupado={emitiendo}>
         {emitiendo ? "Emitiendo…" : "Emitir factura"}
       </Boton>
       {emitiendo ? null : <PorQueNo {...respuesta} />}
@@ -98,7 +98,7 @@ export function FirmaPendiente({ id }: { id: string }) {
       </p>
       <form action={firmar} className={estilos.acciones}>
         <div>
-          <Boton type="submit" disabled={firmando}>
+          <Boton type="submit" ocupado={firmando}>
             {firmando ? "Firmando…" : "Firmar ahora"}
           </Boton>
         </div>

@@ -29,7 +29,7 @@ export function datosDelEmisor(emisor: Emisor): string[] {
   ];
 }
 
-export function emisorDelPapel(emisor: Emisor): Papel["emisor"] {
+export function emisorDelPapel(emisor: Emisor): NonNullable<Papel["emisor"]> {
   return {
     nombre: emisor.nombre,
     datos: datosDelEmisor(emisor),
@@ -42,7 +42,7 @@ export function clienteDelPapel(cliente: {
   numero_identificacion: string;
   correo: string;
   otras_senas: string | null;
-}): Papel["cliente"] {
+}): NonNullable<Papel["cliente"]> {
   return {
     nombre: cliente.nombre,
     datos: [

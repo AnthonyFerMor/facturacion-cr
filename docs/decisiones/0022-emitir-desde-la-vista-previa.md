@@ -13,7 +13,7 @@ Emitir gasta un número y no tiene vuelta atrás: después la base rechaza cualq
 
 ## Decisión
 
-- Son dos pantallas. El formulario guarda el borrador, y la vista previa, que el servidor arma con lo guardado, es la única que lo emite.
+- Son dos pantallas. El formulario guarda el borrador, y la vista previa, que el servidor arma con lo guardado, es la única que lo emite. «Guardar borrador» deja a la persona en el formulario y dice a qué hora guardó; los guardados que siguen cambian ese mismo borrador.
 - «Emitir» no manda montos ni datos de la factura: manda su `id` y una huella de lo que se mostró. El servidor vuelve a leer todo, lo valida, calcula los montos y compara la huella. Si algo cambió, no emite y pide revisarla otra vez.
 - Antes de reservar el número, el servidor comprueba los datos del emisor, con su dirección, y que haya una llave sin vencer para su ambiente. Lo que falta se dice con el enlace a la pantalla donde se completa.
 - `guardar_borrador` guarda el cliente y reemplaza todas las líneas en una transacción, con la sesión de la persona.
@@ -25,7 +25,7 @@ Emitir gasta un número y no tiene vuelta atrás: después la base rechaza cualq
 
 - Un botón «Emitir» en el formulario, con una confirmación encima: lo que se confirma es lo que hay en el navegador y no lo que guardó el servidor.
 - Mandar los montos de la vista previa y compararlos: no se ve un cambio en el cliente ni en el detalle de una línea.
-- Guardar cada línea al escribirla: son más llamadas y más estados a medias, para una factura que en general lleva una o dos líneas.
+- Guardar cada línea al escribirla, sin un botón: son más llamadas y más estados a medias, para una factura que en general lleva una o dos líneas.
 - Guardar en la línea el `id` del servicio: si el servicio cambia, un borrador viejo cambiaría sin que nadie lo toque.
 - Mostrar el número que va a llevar: hasta emitir no está reservado, y otra factura puede tomarlo antes.
 

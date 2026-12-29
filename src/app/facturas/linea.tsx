@@ -12,8 +12,8 @@ import {
   type ValoresDeLaLinea,
 } from "@/servidor/comprobantes/esquema";
 
-import { precioParaEditar } from "../servicios/precio";
-import { enDolares } from "./cifras";
+import { avisoDelPrecio, precioParaEditar } from "../servicios/precio";
+import { avisoDeLaCantidad, enDolares } from "./cifras";
 import estilos from "./facturas.module.css";
 
 /** Un servicio en dólares de la lista, con lo que se copia a la línea. */
@@ -145,6 +145,7 @@ export function Linea({
         etiqueta="Cantidad"
         inputMode="decimal"
         autoComplete="off"
+        aviso={avisoDeLaCantidad(linea.cantidad, linea.unidad_medida)}
         value={linea.cantidad}
         onChange={(evento) =>
           alCambiar({ [control("cantidad")]: evento.target.value })
@@ -156,6 +157,7 @@ export function Linea({
         etiqueta="Precio en USD"
         inputMode="decimal"
         autoComplete="off"
+        aviso={avisoDelPrecio(linea.precio_unitario, "USD")}
         value={linea.precio_unitario}
         onChange={(evento) =>
           alCambiar({ [control("precio_unitario")]: evento.target.value })

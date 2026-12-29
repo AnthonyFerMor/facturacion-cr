@@ -60,7 +60,7 @@ export function TipoDeCambioAMano({ venta = "" }: { venta?: string }) {
         error={errorDe("venta")}
       />
       <div>
-        <Boton type="submit" disabled={guardando}>
+        <Boton type="submit" ocupado={guardando}>
           {guardando ? "Guardando…" : "Guardar tipo de cambio"}
         </Boton>
       </div>

@@ -37,10 +37,11 @@ import type {
   ClienteDeLaFactura,
   EmisorDeLaFactura,
 } from "@/servidor/comprobantes/factura";
+import { sinDireccion } from "@/servidor/emisor/esquema";
 import { conPunto } from "@/servidor/formulario";
 
 import { BorrarBorrador } from "./borrar";
-import { enDolares } from "./cifras";
+import { enDolares, horaDelInstante } from "./cifras";
 import {
   type CambioPorLlegar,
   Equivalente,
@@ -125,6 +126,11 @@ export function FormularioFactura({
       revisar: erroresDelFormulario,
       erroresDelServidor: estado.errores,
     });
+  // Las líneas con que se abrió. Después de guardar, `inicial` trae las de la base con otras
+  // claves, y ya no se corresponden con las del formulario.
+  const [abiertas] = useState(inicial.lineas);
+  // Una factura nueva es un borrador desde que se guarda la primera vez.
+  const borrador = estado.guardado?.id ?? id;
   // Las claves de las líneas, en el orden de la factura. Una clave no se vuelve a usar: con
   // la misma, una línea nueva heredaría los errores de la que se quitó.
   const [claves, ponerClaves] = useState(() =>
@@ -215,7 +221,7 @@ export function FormularioFactura({
         noValidate
         className={forma.formulario}
       >
-        {emisor.codigo_postal && emisor.otras_senas ? null : (
+        {sinDireccion(emisor) ? (
           <Pendiente
             titulo="Al emisor le falta la dirección"
             enlace={{ href: "/emisor", texto: "Completar la dirección" }}
@@ -225,7 +231,7 @@ export function FormularioFactura({
               la dirección del emisor.
             </p>
           </Pendiente>
-        )}
+        ) : null}
 
         <fieldset className={forma.grupo}>
           <legend className={forma.leyenda}>Cliente</legend>
@@ -272,9 +278,7 @@ export function FormularioFactura({
                 numero={indice + 1}
                 linea={linea}
                 elegido={valores[controlDe("servicio", linea.clave)] ?? ""}
-                guardada={inicial.lineas.find(
-                  ({ clave }) => clave === linea.clave,
-                )}
+                guardada={abiertas.find(({ clave }) => clave === linea.clave)}
                 servicios={servicios}
                 total={calculada?.montoTotalLinea ?? null}
                 errorDe={errorDe}
@@ -328,6 +332,10 @@ export function FormularioFactura({
             <div>
               <dl className={estilos.cuentas}>
                 <div className={estilos.cuenta}>
+                  <dt>Subtotal</dt>
+                  <dd>{totales ? enDolares(totales.totalVentaNeta) : null}</dd>
+                </div>
+                <div className={estilos.cuenta}>
                   <dt>IVA, tarifa exenta</dt>
                   <dd>{totales ? enDolares(totales.totalImpuesto) : null}</dd>
                 </div>
@@ -347,23 +355,30 @@ export function FormularioFactura({
             name="siguiente"
             value="revisar"
             variante="principal"
-            disabled={guardando}
+            ocupado={guardando}
           >
-            {guardando ? "Guardando…" : "Revisar y emitir"}
+            Revisar y emitir
           </Boton>
           <Boton
             type="submit"
             name="siguiente"
-            value="lista"
-            disabled={guardando}
+            value="quedarse"
+            ocupado={guardando}
           >
             Guardar borrador
           </Boton>
+          <p role="status" className={estilos.guardado}>
+            {guardando
+              ? "Guardando…"
+              : estado.guardado
+                ? `Guardado a las ${horaDelInstante(estado.guardado.instante)}`
+                : null}
+          </p>
         </div>
         {estado.error && respuestaVigente ? (
           <Aviso>{estado.error}</Aviso>
         ) : null}
-        {id ? <BorrarBorrador id={id} /> : null}
+        {borrador ? <BorrarBorrador id={borrador} /> : null}
       </form>
       <div className={forma.vista}>
         <Plancha
