@@ -4,6 +4,8 @@ import { armarConsecutivo } from "@/dominio/clave";
 import { crearClienteDeServicio } from "@/servidor/supabase/servicio";
 
 import {
+  aceptar,
+  anular,
   crearBorradores,
   crearPersona,
   dato,
@@ -13,8 +15,9 @@ import {
   TERMINAL,
 } from "./apoyo";
 
-// emitir_comprobante contra Postgres de verdad y con muchas llamadas a la vez. pgTAP corre
-// en una sola sesión y no puede probar que dos emisiones no se llevan el mismo número.
+// emitir_comprobante y emitir_nota_de_credito contra Postgres de verdad y con muchas llamadas
+// a la vez. pgTAP corre en una sola sesión y no puede probar que dos emisiones no se llevan
+// el mismo número.
 // Cada corrida crea su persona, su emisor y su cliente, y al final borra la cuenta.
 
 const servicio = crearClienteDeServicio();
@@ -22,11 +25,12 @@ const EMISIONES = 20;
 
 let persona: Persona;
 
-async function ultimoNumero(): Promise<number> {
+async function ultimoNumero(tipo = "09"): Promise<number> {
   const { data, error } = await servicio
     .from("consecutivos")
     .select("ultimo_numero")
     .eq("emisor_id", persona.emisorId)
+    .eq("tipo", tipo)
     .maybeSingle();
   if (error) {
     throw new Error(error.message);
@@ -109,5 +113,31 @@ describe("el mismo borrador emitido diez veces a la vez", () => {
       expect(dato(respuesta)).toMatchObject({ id, consecutivo });
     }
     expect(await ultimoNumero()).toBe(anterior + 1);
+  });
+});
+
+describe("la misma factura anulada diez veces a la vez", () => {
+  it("deja una sola nota de crédito, y las facturas siguen con su numeración", async () => {
+    const [id] = await crearBorradores(persona, 1);
+    dato(await emitir(persona, id));
+    await aceptar(id);
+    const facturas = await ultimoNumero();
+
+    // Cada llamada trae su código, como diez pedidos distintos.
+    const respuestas = await Promise.all(
+      Array.from({ length: 10 }, (_, orden) =>
+        anular(persona, id, { codigoDeSeguridad: `1234567${orden}` }),
+      ),
+    );
+
+    const [nota, ...repetidas] = respuestas.map((respuesta) => dato(respuesta));
+    expect(nota).toMatchObject({
+      tipo: "03",
+      consecutivo: "00100001030000000001",
+      referencia_id: id,
+    });
+    expect(repetidas).toEqual(repetidas.map(() => nota));
+    expect(await ultimoNumero("03")).toBe(1);
+    expect(await ultimoNumero()).toBe(facturas);
   });
 });

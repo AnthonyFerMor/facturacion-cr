@@ -12,6 +12,8 @@ import { crearClienteDeServicio } from "@/servidor/supabase/servicio";
 
 import { generarLlaveDePrueba } from "../scripts/generar-llave.mjs";
 import {
+  aceptar,
+  anular,
   crearBorradores,
   crearPersona,
   dato,
@@ -160,6 +162,24 @@ it("si se cortó después de guardar el archivo, sigue con ese y escribe la clav
 
   expect(await firmado(id)).toMatchObject({ clave, xml: anterior });
   expect(await claveGuardada(id)).toBe(clave);
+});
+
+// La clave y la fecha de la referencia salen de la factura, que se lee junto con la nota.
+it("la nota de crédito dice a qué factura anula", async () => {
+  const id = await emitirUno();
+  const factura = await firmado(id);
+  await aceptar(id);
+  const unaHoraDespues = new Date("2027-01-01T04:00:00Z");
+  const nota = dato(await anular(persona, id, { emision: unaHoraDespues }));
+
+  const { xml } = await firmado(nota.id);
+
+  expect(xml.replace(/>\s+</g, "><")).toContain(
+    "<InformacionReferencia><TipoDocIR>19</TipoDocIR>" +
+      `<Numero>${factura.clave}</Numero>` +
+      `<FechaEmisionIR>${factura.fechaEmision}</FechaEmisionIR>` +
+      "<Codigo>01</Codigo>",
+  );
 });
 
 // El archivo tiene los datos fiscales del emisor y de su cliente.

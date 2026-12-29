@@ -76,6 +76,7 @@ export type Database = {
           receptor_numero_identificacion: string | null;
           receptor_otras_senas: string | null;
           receptor_tipo_identificacion: string | null;
+          referencia_id: string | null;
           situacion: string;
           tipo: string;
           tipo_cambio: number | null;
@@ -111,6 +112,7 @@ export type Database = {
           receptor_numero_identificacion?: string | null;
           receptor_otras_senas?: string | null;
           receptor_tipo_identificacion?: string | null;
+          referencia_id?: string | null;
           situacion?: string;
           tipo?: string;
           tipo_cambio?: number | null;
@@ -145,6 +147,7 @@ export type Database = {
           receptor_numero_identificacion?: string | null;
           receptor_otras_senas?: string | null;
           receptor_tipo_identificacion?: string | null;
+          referencia_id?: string | null;
           situacion?: string;
           tipo?: string;
           tipo_cambio?: number | null;
@@ -168,6 +171,13 @@ export type Database = {
             columns: ["emisor_id"];
             isOneToOne: false;
             referencedRelation: "emisores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comprobantes_referencia_id_fkey";
+            columns: ["referencia_id"];
+            isOneToOne: false;
+            referencedRelation: "comprobantes";
             referencedColumns: ["id"];
           },
         ];
@@ -561,6 +571,56 @@ export type Database = {
           receptor_numero_identificacion: string | null;
           receptor_otras_senas: string | null;
           receptor_tipo_identificacion: string | null;
+          referencia_id: string | null;
+          situacion: string;
+          tipo: string;
+          tipo_cambio: number | null;
+          total_comprobante: number | null;
+          total_exento: number | null;
+          total_impuesto: number | null;
+          total_serv_exentos: number | null;
+          total_venta: number | null;
+          total_venta_neta: number | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "comprobantes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      emitir_nota_de_credito: {
+        Args: {
+          p_codigo_seguridad: string;
+          p_emisor_id: string;
+          p_factura_id: string;
+          p_fecha_emision: string;
+        };
+        Returns: {
+          ambiente: string | null;
+          clave: string | null;
+          cliente_id: string;
+          codigo_seguridad: string | null;
+          consecutivo: string | null;
+          creado_en: string;
+          emisor_actividad_economica: string | null;
+          emisor_codigo_postal: string | null;
+          emisor_correo: string | null;
+          emisor_id: string;
+          emisor_nombre: string | null;
+          emisor_numero_identificacion: string | null;
+          emisor_otras_senas: string | null;
+          emisor_tipo_identificacion: string | null;
+          estado: string;
+          fecha_emision: string | null;
+          id: string;
+          moneda: string;
+          receptor_correo: string | null;
+          receptor_nombre: string | null;
+          receptor_numero_identificacion: string | null;
+          receptor_otras_senas: string | null;
+          receptor_tipo_identificacion: string | null;
+          referencia_id: string | null;
           situacion: string;
           tipo: string;
           tipo_cambio: number | null;

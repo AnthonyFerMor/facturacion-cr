@@ -180,3 +180,31 @@ export function emitir(
     p_total_comprobante: numero(resumen.totalComprobante),
   });
 }
+
+/** Pasa una factura a `aceptado`, como lo haría la respuesta de Hacienda. */
+export async function aceptar(id: string): Promise<void> {
+  for (const estado of ["enviado", "aceptado"]) {
+    const { error } = await servicio
+      .from("comprobantes")
+      .update({ estado })
+      .eq("id", id);
+    expect(error).toBeNull();
+  }
+}
+
+/** Anula una factura aceptada con su nota de crédito. */
+export function anular(
+  { emisorId }: Persona,
+  facturaId: string,
+  {
+    codigoDeSeguridad = "87654321",
+    emision = new Date(),
+  }: { codigoDeSeguridad?: string; emision?: Date } = {},
+) {
+  return servicio.rpc("emitir_nota_de_credito", {
+    p_factura_id: facturaId,
+    p_emisor_id: emisorId,
+    p_fecha_emision: emision.toISOString(),
+    p_codigo_seguridad: codigoDeSeguridad,
+  });
+}

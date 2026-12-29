@@ -54,6 +54,7 @@ Estados: `borrador`, `en_cola`, `enviado`, `aceptado`, `rechazado` y `error`. La
 4. Trabajo `entregar`. Le manda al cliente el XML firmado y el PDF, aunque Hacienda todavía no haya respondido (artículo 18 del reglamento).
 5. Trabajo `consultar`. Pide el estado con esperas cada vez más largas. Hacienda tiene tres horas para responder (artículo 11 de la resolución MH-DGT-RES-0027-2024); pasado ese plazo el trabajo sigue consultando una vez por hora durante un día. Cuando llega la respuesta, guarda `clave_respuesta.xml`, pasa el comprobante a `aceptado` o `rechazado` y crea `entregar_respuesta`.
 6. Un comprobante rechazado no tiene validez. Se corrige y se emite uno nuevo que lo referencia con el código 16 de la nota 9 del Anexo, «Sustituye comprobante electrónico rechazado», sin nota de crédito (artículo 19 del reglamento).
+7. Uno aceptado no se borra: se anula con una nota de crédito por el total (artículo 10 del reglamento). `emitir_nota_de_credito` la crea y la emite en una sola transacción, con la copia que guardó la factura y un número de su propia serie. Después sigue los pasos 3 a 5, como la factura. La [decisión 0023](decisiones/0023-referencia-de-nota-y-reemision.md) dice qué lleva la referencia en cada caso.
 
 La clave de 50 dígitos se calcula en `dominio/clave` con datos que ya están guardados: cédula del emisor, fecha, consecutivo, situación y código de seguridad. Se escribe en la columna `clave` después de guardar el XML firmado: si un comprobante tiene clave, su archivo existe.
 

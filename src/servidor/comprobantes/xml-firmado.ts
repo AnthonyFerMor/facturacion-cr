@@ -36,7 +36,9 @@ async function leerEmitido(
 ): Promise<ComprobanteEmitido> {
   const { data, error } = await supabase
     .from("comprobantes")
-    .select("*, lineas:lineas_comprobante(*)")
+    .select(
+      "*, lineas:lineas_comprobante(*), referencia:referencia_id(tipo, estado, clave, fecha_emision)",
+    )
     .eq("id", id)
     .order("numero", { referencedTable: "lineas" })
     .single();
@@ -46,7 +48,7 @@ async function leerEmitido(
   if (data.estado === "borrador") {
     throw new Error("Un borrador no se firma: primero se emite.");
   }
-  // Fuera de `borrador`, `emitir_comprobante` y las restricciones de las tablas no dejan
+  // Fuera de `borrador`, las funciones que emiten y las restricciones de las tablas no dejan
   // ninguno de estos datos vacío.
   return data as ComprobanteEmitido;
 }

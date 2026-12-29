@@ -1,12 +1,12 @@
 # 0015. Qué funciones del SDK se usan y con qué límites
 
-Fecha: 2026-12-11. Estado: aceptada.
+Fecha: 2026-12-11. Revisada: 2026-12-29. Estado: aceptada.
 
 ## Contexto
 
 La [decisión 0002](0002-sdk-detras-de-un-adaptador.md) deja el armado, la validación y la firma en manos del SDK. Antes de construir encima se probó la versión 0.13.0 con una factura de exportación inventada: receptor del exterior (identificación tipo 05), dos líneas con tarifa exenta (código 10) y una llave .p12 generada en local. Las pruebas están en `src/hacienda/sdk.test.ts`.
 
-El XSD que trae el SDK para la factura de exportación es, byte por byte, el que Hacienda publicaba el 11 de diciembre de 2026 (modificado el 22/04/2026, SHA-256 `e571d8296bb74e86cb9ef7889601844c61ac50bedca90aa8d52badf15198242e`).
+El XSD que trae el SDK para la factura de exportación es, byte por byte, el que Hacienda publicaba el 11 de diciembre de 2026 (modificado el 22/04/2026, SHA-256 `e571d8296bb74e86cb9ef7889601844c61ac50bedca90aa8d52badf15198242e`). El de la nota de crédito también, comparado el 29 de diciembre (SHA-256 `b7ed3347c5599e78e5683d9ae83842695ab9497e173df9cd3be8d77c0851f556`).
 
 ## Decisión
 
@@ -15,6 +15,7 @@ La app usa estas funciones, todas desde `src/hacienda/`:
 | Función | Para qué | Límite |
 | --- | --- | --- |
 | `buildFacturaExportacionXml` | Armar el XML | No calcula ni redondea. Comprueba que la clave, el consecutivo, la cédula y la fecha coincidan, y lanza un error si no. Sin moneda, escribe colones con tipo de cambio 1. |
+| `buildNotaCreditoXml` | Armar el XML de la nota de crédito | Los mismos. Si una línea no trae la base imponible ni el impuesto neto, escribe el subtotal y 0. |
 | `validateDocumentXml` | Validar contra el XSD, antes y después de firmar | Revisa la estructura, no las reglas del Anexo. Un XML sin firma pasa, salvo que se pida `requireSignature: true`. |
 | `loadP12` y `signXml` | Abrir la llave y firmar (XAdES-EPES) | `signXml` firma cualquier XML bien formado, también uno que no pasa el XSD. |
 | `verifySignedDocumentXml` | Verificar la firma, en las pruebas y en el simulador | Hay que pasarle el certificado esperado. Sin él nunca da la firma por buena, y tampoco acepta el de una autoridad (`CA:TRUE`). El simulador le pasa el que viene en el XML: comprueba que nadie cambió el comprobante después de firmarlo, no de quién es la llave. |
