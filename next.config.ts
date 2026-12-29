@@ -20,6 +20,9 @@ const ENCABEZADOS_DE_SEGURIDAD = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // El SDK valida contra el XSD con un archivo .wasm que abre al lado de su código. Empaquetado
+  // no lo encuentra, y todo XML parece inválido.
+  serverExternalPackages: ["@dojocoding/hacienda-sdk"],
   async headers() {
     return [{ source: "/:path*", headers: ENCABEZADOS_DE_SEGURIDAD }];
   },

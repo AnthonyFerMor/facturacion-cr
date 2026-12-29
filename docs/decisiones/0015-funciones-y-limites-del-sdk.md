@@ -1,6 +1,6 @@
 # 0015. Qué funciones del SDK se usan y con qué límites
 
-Fecha: 2026-12-11. Estado: aceptada.
+Fecha: 2026-12-11. Revisada: 2026-12-29. Estado: aceptada.
 
 ## Contexto
 
@@ -43,6 +43,8 @@ Lo que el XSD deja pasar lo revisa la app antes de armar:
 ## Consecuencias
 
 `validateDocumentXml` atiende cuatro validaciones a la vez por proceso. La quinta vuelve con `valid: false` y el mensaje «XML validation is busy», aunque el XML esté bien. Quien la llame tiene que tratar ese caso como una falla pasajera y reintentar, no como un comprobante mal armado.
+
+`validateDocumentXml` abre `xmllint.wasm`, un archivo que está al lado de su código. Next empaqueta el SDK y le cambia esa ruta: en la app, todo XML volvía inválido, y en Vitest pasaba. `next.config.ts` deja el SDK fuera del empaquetado con `serverExternalPackages`, y un recorrido de Playwright firma una factura con la app compilada.
 
 Si Hacienda cambia el XSD, las pruebas no se enteran: siguen usando el del SDK. Al actualizar el SDK se vuelve a comparar con el publicado.
 

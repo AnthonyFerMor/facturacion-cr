@@ -121,7 +121,7 @@ La meta es WCAG 2.2 AA en los recorridos principales. Cada pantalla se entrega c
 | Pasarela | Un mismo juego de pruebas de contrato para el simulador y para la implementación con el SDK (esta, solo con credenciales) | Vitest |
 | Base | RLS por tabla, credenciales sin acceso para usuarios, comprobante emitido que no se puede editar y `emitir_comprobante` llamado dos veces | pgTAP |
 | Concurrencia | Veinte emisiones a la vez no repiten consecutivo ni dejan huecos; dos procesadores no toman el mismo trabajo | Integración con Supabase local (pgTAP corre en una sola sesión y no puede probarlo) |
-| Trabajos | Cada rama de la decisión 0007 contra el simulador, una caída entre la firma y el envío, y un reintento con el mismo XML | Integración con Supabase local |
+| Trabajos | Cada rama de la decisión 0007 contra el simulador, una caída entre la firma y el envío, y un reintento con el mismo XML. Con la app compilada, que una factura se firme y se envíe | Integración con Supabase local, y Playwright para la app compilada |
 | Recorridos | Emitir en modo simulado, ver la factura aceptada, bajar los archivos y encontrar los correos en Mailpit; un rechazo y su reemisión; axe en cada pantalla | Playwright |
 | Ambiente de pruebas | Un envío real | Workflow manual de GitHub Actions, cuando haya credenciales |
 
