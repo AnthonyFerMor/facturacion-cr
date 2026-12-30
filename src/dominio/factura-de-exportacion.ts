@@ -23,6 +23,11 @@ export const TARIFAS = [
 export const CONDICION_DE_VENTA = "01";
 export const MEDIO_DE_PAGO = "04";
 
+/** Las descripciones de esos dos códigos y de la tarifa: el PDF las muestra en vez del código. */
+export const NOMBRE_DE_LA_CONDICION_DE_VENTA = "Contado";
+export const NOMBRE_DEL_MEDIO_DE_PAGO = "Transferencia – depósito bancario";
+export const NOMBRE_DE_LA_TARIFA = "Tarifa exenta";
+
 const CERO = 0n as Monto;
 
 // El Anexo admite tres decimales en la cantidad. Un monto cuenta cienmilésimas, así que

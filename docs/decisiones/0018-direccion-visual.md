@@ -35,4 +35,4 @@ También se miraron las páginas públicas de Stripe Invoicing, FreshBooks, Wave
 - Las pantallas que faltan (nueva factura, detalle y lista de comprobantes) parten de `Factura`, `Plancha` y `Sello`.
 - El sello no es un mecanismo de seguridad. Dos identificaciones pueden dar dibujos parecidos, y alguna vez el mismo.
 - Cambiar los rangos de `roseta.ts` cambia el sello de todos, también en los PDF que se generen después. Conviene no tocarlos cuando la app emita.
-- La entrada usa los datos de `comprobante-de-prueba.ts`. Si ese archivo se borra con la ruta de prueba del PDF, sus datos se mudan.
+- La entrada usa los datos inventados de `src/app/entrar/factura-de-ejemplo.ts`.

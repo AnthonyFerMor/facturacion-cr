@@ -35,37 +35,46 @@ export function rutaDelArchivo(
   return `${comprobante.emisor_id}/${comprobante.ambiente}/${anio}/${mes}/${nombre}`;
 }
 
-/** El contenido de un XML, o `null` si no está. Cualquier otra falla se lanza. */
-export async function buscarXml(
+/** El contenido de un archivo, o `null` si no está. Cualquier otra falla se lanza. */
+export async function buscarArchivo(
   supabase: Servicio,
   ruta: string,
-): Promise<string | null> {
+): Promise<Buffer | null> {
   const { data, error } = await supabase.storage
     .from(BUCKET_DE_COMPROBANTES)
     .download(ruta);
   if (!error) {
-    return data.text();
+    return Buffer.from(await data.arrayBuffer());
   }
   if ("statusCode" in error && error.statusCode === NO_EXISTE) {
     return null;
   }
-  throw new Error(`No se pudo leer un XML guardado: ${error.message}`);
+  throw new Error(`No se pudo leer un archivo guardado: ${error.message}`);
 }
 
-/** Guarda un XML. Devuelve `false`, sin cambiar nada, si ya había uno en esa ruta. */
-export async function guardarXml(
+/** El contenido de un archivo que ya se guardó. Si falta, lanza. */
+export async function bajarArchivo(
   supabase: Servicio,
   ruta: string,
-  xml: string,
+): Promise<Buffer> {
+  const contenido = await buscarArchivo(supabase, ruta);
+  if (!contenido) {
+    throw new Error("Falta un archivo guardado de un comprobante.");
+  }
+  return contenido;
+}
+
+/** Guarda un archivo. Devuelve `false`, sin cambiar nada, si ya había uno en esa ruta. */
+export async function guardarArchivo(
+  supabase: Servicio,
+  ruta: string,
+  { contenido, tipo }: { contenido: Buffer; tipo: string },
 ): Promise<boolean> {
   const { error } = await supabase.storage
     .from(BUCKET_DE_COMPROBANTES)
-    .upload(ruta, Buffer.from(xml, "utf8"), {
-      contentType: "application/xml",
-      upsert: false,
-    });
+    .upload(ruta, contenido, { contentType: tipo, upsert: false });
   if (error && error.statusCode !== YA_EXISTE) {
-    throw new Error(`No se pudo guardar un XML: ${error.message}`);
+    throw new Error(`No se pudo guardar un archivo: ${error.message}`);
   }
   return !error;
 }

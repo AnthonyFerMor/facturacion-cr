@@ -1,7 +1,7 @@
 // El trabajo `consultar`: pide el estado de un comprobante que Hacienda recibió, cada vez
 // con más espera, hasta que llega la respuesta (decisión 0007).
 
-import { guardarXml, rutaDelArchivo } from "../comprobantes/archivos";
+import { guardarArchivo, rutaDelArchivo } from "../comprobantes/archivos";
 import { abrirPasarela } from "../hacienda/pasarela-del-comprobante";
 import { crearClienteDeServicio } from "../supabase/servicio";
 import {
@@ -51,10 +51,10 @@ export async function consultar(trabajo: Trabajo): Promise<Cierre> {
   }
   // Los dos estados son finales: sin el archivo, no habría otra ocasión de guardarlo.
   if ((estado === "aceptado" || estado === "rechazado") && respuestaXml) {
-    await guardarXml(
+    await guardarArchivo(
       supabase,
       rutaDelArchivo(comprobante, `${clave}_respuesta.xml`),
-      respuestaXml,
+      { contenido: Buffer.from(respuestaXml, "utf8"), tipo: "application/xml" },
     );
     return { estado, mensaje: motivoDelRechazo };
   }

@@ -14,11 +14,17 @@ import { firmarComprobante, type ResultadoDeFirma } from "@/hacienda/firma";
 import { abrirLlave } from "../credenciales/cifradas";
 import { crearClienteDeServicio } from "../supabase/servicio";
 import type { Database } from "../supabase/tipos";
-import { buscarXml, guardarXml, rutaDelArchivo } from "./archivos";
+import {
+  bajarArchivo,
+  buscarArchivo,
+  guardarArchivo,
+  rutaDelArchivo,
+} from "./archivos";
 
 type Servicio = SupabaseClient<Database>;
 
-async function leerEmitido(
+/** Un comprobante emitido con sus líneas. Un borrador lanza. */
+export async function leerEmitido(
   supabase: Servicio,
   id: string,
 ): Promise<ComprobanteEmitido> {
@@ -43,11 +49,7 @@ async function leerEmitido(
 
 /** El XML que ya está guardado. Si falta, lanza. */
 async function leerGuardado(supabase: Servicio, ruta: string): Promise<string> {
-  const xml = await buscarXml(supabase, ruta);
-  if (xml === null) {
-    throw new Error("Falta el XML firmado de un comprobante con clave.");
-  }
-  return xml;
+  return (await bajarArchivo(supabase, ruta)).toString("utf8");
 }
 
 /**
@@ -72,8 +74,8 @@ export async function obtenerXmlFirmado(
   }
 
   // Una llamada anterior se pudo cortar antes de escribir la clave.
-  let xml = await buscarXml(supabase, ruta);
-  if (xml === null) {
+  let xml = (await buscarArchivo(supabase, ruta))?.toString("utf8");
+  if (xml === undefined) {
     const resultado = await firmarComprobante(armarXml(comprobante), () =>
       abrirLlave({
         id: comprobante.emisor_id,
@@ -85,7 +87,10 @@ export async function obtenerXmlFirmado(
     }
     // Otra llamada pudo guardarlo primero. Cada firma lleva su hora y da otro XML: vale el
     // que quedó guardado.
-    const esNuevo = await guardarXml(supabase, ruta, resultado.firmado.xml);
+    const esNuevo = await guardarArchivo(supabase, ruta, {
+      contenido: Buffer.from(resultado.firmado.xml, "utf8"),
+      tipo: "application/xml",
+    });
     xml = esNuevo ? resultado.firmado.xml : await leerGuardado(supabase, ruta);
   }
 
