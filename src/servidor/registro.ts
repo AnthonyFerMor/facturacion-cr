@@ -6,6 +6,7 @@ const CAMPOS_VISIBLES: ReadonlySet<string> = new Set([
   "codigo",
   "comprobante",
   "trabajo",
+  "tipo",
   "intento",
 ]);
 
@@ -33,14 +34,28 @@ export function ocultarSecretos(
   );
 }
 
+function linea(
+  nivel: "info" | "error",
+  mensaje: string,
+  datos: Record<string, unknown>,
+): string {
+  return JSON.stringify({ ...ocultarSecretos(datos), nivel, mensaje });
+}
+
+/** Registra algo que salió bien. El mensaje es un texto fijo: los datos van aparte. */
+export function registrarInfo(
+  mensaje: string,
+  datos: Record<string, unknown> = {},
+): void {
+  console.info(linea("info", mensaje, datos));
+}
+
 /** Registra una falla. El mensaje es un texto fijo: los datos van aparte. */
 export function registrarError(
   mensaje: string,
   datos: Record<string, unknown> = {},
 ): void {
-  console.error(
-    JSON.stringify({ ...ocultarSecretos(datos), nivel: "error", mensaje }),
-  );
+  console.error(linea("error", mensaje, datos));
 }
 
 /**

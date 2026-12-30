@@ -32,11 +32,11 @@
    pegado después de tocar, y un botón deshabilitado no tiene que parecer que responde.
    `:not(:disabled)` alcanza también al enlace con aspecto de botón, que `:enabled` deja afuera. */
 @media (hover: hover) {
-  .boton:not(:disabled):hover {
+  .boton:not(:disabled, [aria-disabled="true"]):hover {
     background: var(--elevado);
   }
 
-  .principal:not(:disabled):hover {
+  .principal:not(:disabled, [aria-disabled="true"]):hover {
     background: var(--acento-fuerte);
     border-color: var(--acento-fuerte);
   }
@@ -47,7 +47,8 @@
   height: var(--alto-control-ancho);
 }
 
-.boton:disabled {
+.boton:disabled,
+.boton[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
   transform: none;

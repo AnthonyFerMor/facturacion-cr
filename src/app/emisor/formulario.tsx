@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 
 import { Aviso } from "@/componentes/aviso";
 import { Boton } from "@/componentes/boton";
@@ -8,6 +8,7 @@ import { Campo } from "@/componentes/campo";
 import { Factura } from "@/componentes/factura";
 import forma from "@/componentes/formulario.module.css";
 import { Opciones } from "@/componentes/opciones";
+import { Pendiente } from "@/componentes/pendiente";
 import { Plancha } from "@/componentes/plancha";
 import { SELLO_DE_LA_APP } from "@/componentes/roseta";
 import { Seleccion } from "@/componentes/seleccion";
@@ -28,6 +29,7 @@ import {
 import {
   errorDelNumero,
   revisarEmisor,
+  sinDireccion,
   valoresDelFormulario,
   type CampoDelEmisor,
   type ValoresDelEmisor,
@@ -92,6 +94,7 @@ export function conElNombreDeHacienda(
 
 export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
   const [estado, enviar, guardando] = useActionState(guardarEmisor, SIN_ENVIAR);
+  const controles = useRef<HTMLFormElement>(null);
   const formulario = useFormulario({
     inicial,
     revisar: erroresDelFormulario,
@@ -103,6 +106,15 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
 
   const { valores, errorDe, respuestaVigente } = formulario;
   const tipo = tipoDeIdentificacion(valores.tipo_identificacion);
+  // Lo que hay en la base: un emisor guardado siempre tiene número, y uno nuevo no.
+  const incompleto = !!inicial.numero_identificacion && sinDireccion(inicial);
+
+  function irALaDireccion() {
+    const campo = controles.current?.elements.namedItem("codigo_postal");
+    if (campo instanceof HTMLElement) {
+      campo.focus();
+    }
+  }
 
   function cambiar(campo: CampoDelEmisor, valor: string) {
     if (campo === "tipo_identificacion") {
@@ -138,6 +150,7 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
   return (
     <div className={forma.conVista}>
       <form
+        ref={controles}
         action={enviar}
         onSubmit={formulario.alEnviar}
         // Al mostrar la respuesta, React reinicia el formulario, y eso devuelve las
@@ -147,6 +160,13 @@ export function FormularioEmisor({ inicial }: { inicial: ValoresDelEmisor }) {
         noValidate
         className={forma.formulario}
       >
+        {incompleto ? (
+          <Pendiente titulo="Falta la dirección">
+            <p>Va en cada factura: sin ella no se puede emitir.</p>
+            <Boton onClick={irALaDireccion}>Completar la dirección</Boton>
+          </Pendiente>
+        ) : null}
+
         <fieldset className={forma.grupo}>
           <legend className={forma.leyenda}>Identificación</legend>
           <div className={forma.campos}>

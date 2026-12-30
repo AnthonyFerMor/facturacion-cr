@@ -1,9 +1,10 @@
-// Guarda las credenciales de Hacienda de un emisor, cifradas, y las abre para firmar
-// (decisión 0005). La tabla no tiene permisos ni políticas para usuarios: se escribe y se
-// lee con la llave de servicio, que salta RLS.
+// Guarda las credenciales de Hacienda de un emisor, cifradas, y las abre para firmar y
+// enviar (decisión 0005). La tabla no tiene permisos ni políticas para usuarios: se
+// escribe y se lee con la llave de servicio, que salta RLS.
 
 import type { Ambiente } from "@/dominio/ambientes";
 import type { LlaveAbierta } from "@/hacienda/firma";
+import type { CredencialesDeHacienda } from "@/hacienda/pasarela-sdk";
 
 import { type Contexto, cifrar, descifrar } from "../cifrado";
 import { crearClienteDeServicio } from "../supabase/servicio";
@@ -57,26 +58,27 @@ export async function guardarCifradas(
 }
 
 /**
- * La llave y el PIN de un emisor en un ambiente, descifrados en memoria, o `null` si no
- * cargó credenciales. No comprueba de quién es el emisor: eso ya lo hizo quien pide la
- * firma. Una falla de la base o del descifrado se lanza, sin ningún dato en el mensaje.
+ * Lee las credenciales de un emisor en un ambiente y devuelve con qué descifrar cada una,
+ * o `null` si no las cargó. No comprueba de quién es el emisor: eso ya lo hizo quien pide
+ * firmar o enviar. Una falla de la base o del descifrado se lanza, sin ningún dato en el
+ * mensaje.
  */
-export async function abrirLlave(
-  emisor: EmisorPropio,
-): Promise<LlaveAbierta | null> {
+async function leerCifradas(emisor: EmisorPropio) {
   const { data, error } = await crearClienteDeServicio()
     .from("credenciales_hacienda")
-    .select("llave, pin")
+    .select("usuario, contrasena, llave, pin")
     .eq("emisor_id", emisor.id)
     .eq("ambiente", emisor.ambiente)
     .maybeSingle();
   if (error) {
-    throw new Error(`No se pudo leer la llave del emisor: ${error.code}`);
+    throw new Error(
+      `No se pudieron leer las credenciales del emisor: ${error.code}`,
+    );
   }
   if (!data) {
     return null;
   }
-  const abierto = (campo: "llave" | "pin") => {
+  return (campo: Contexto["campo"]): Buffer => {
     const resultado = descifrar(data[campo], {
       emisor: emisor.id,
       ambiente: emisor.ambiente,
@@ -87,5 +89,30 @@ export async function abrirLlave(
     }
     return resultado.valor;
   };
-  return { llave: abierto("llave"), pin: abierto("pin").toString("utf8") };
+}
+
+/** La llave y el PIN de un emisor, descifrados en memoria, o `null` si no los cargó. */
+export async function abrirLlave(
+  emisor: EmisorPropio,
+): Promise<LlaveAbierta | null> {
+  const abierto = await leerCifradas(emisor);
+  return (
+    abierto && {
+      llave: abierto("llave"),
+      pin: abierto("pin").toString("utf8"),
+    }
+  );
+}
+
+/** El usuario y la contraseña de un emisor, o `null` si no los cargó. */
+export async function abrirUsuario(
+  emisor: EmisorPropio,
+): Promise<CredencialesDeHacienda | null> {
+  const abierto = await leerCifradas(emisor);
+  return (
+    abierto && {
+      usuario: abierto("usuario").toString("utf8"),
+      contrasena: abierto("contrasena").toString("utf8"),
+    }
+  );
 }

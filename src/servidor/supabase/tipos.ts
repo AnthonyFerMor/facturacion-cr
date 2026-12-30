@@ -70,6 +70,7 @@ export type Database = {
           estado: string;
           fecha_emision: string | null;
           id: string;
+          mensaje: string | null;
           moneda: string;
           receptor_correo: string | null;
           receptor_nombre: string | null;
@@ -106,6 +107,7 @@ export type Database = {
           estado?: string;
           fecha_emision?: string | null;
           id?: string;
+          mensaje?: string | null;
           moneda?: string;
           receptor_correo?: string | null;
           receptor_nombre?: string | null;
@@ -141,6 +143,7 @@ export type Database = {
           estado?: string;
           fecha_emision?: string | null;
           id?: string;
+          mensaje?: string | null;
           moneda?: string;
           receptor_correo?: string | null;
           receptor_nombre?: string | null;
@@ -305,6 +308,42 @@ export type Database = {
           usuario_id?: string;
         };
         Relationships: [];
+      };
+      eventos_comprobante: {
+        Row: {
+          comprobante_id: string;
+          creado_en: string;
+          detalle: string | null;
+          id: number;
+          resultado: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comprobante_id: string;
+          creado_en?: string;
+          detalle?: string | null;
+          id?: never;
+          resultado: string;
+          tipo: string;
+        };
+        Update: {
+          comprobante_id?: string;
+          creado_en?: string;
+          detalle?: string | null;
+          id?: never;
+          resultado?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "eventos_comprobante_comprobante_id_fkey";
+            columns: ["comprobante_id"];
+            isOneToOne: false;
+            referencedRelation: "comprobantes";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       lineas_comprobante: {
         Row: {
@@ -482,6 +521,7 @@ export type Database = {
           id: string;
           intentos: number;
           max_intentos: number;
+          paso: number;
           proximo_intento: string;
           tipo: string;
           tomado_hasta: string | null;
@@ -495,6 +535,7 @@ export type Database = {
           id?: string;
           intentos?: number;
           max_intentos?: number;
+          paso?: number;
           proximo_intento?: string;
           tipo: string;
           tomado_hasta?: string | null;
@@ -507,6 +548,7 @@ export type Database = {
           id?: string;
           intentos?: number;
           max_intentos?: number;
+          paso?: number;
           proximo_intento?: string;
           tipo?: string;
           tomado_hasta?: string | null;
@@ -528,7 +570,15 @@ export type Database = {
     };
     Functions: {
       cerrar_trabajo: {
-        Args: { p_id: string; p_intento: number };
+        Args: {
+          p_espera_segundos?: number;
+          p_estado?: string;
+          p_id: string;
+          p_intento: number;
+          p_mensaje?: string;
+          p_paso?: number;
+          p_siguiente?: string;
+        };
         Returns: boolean;
       };
       emisor_actual: { Args: Record<PropertyKey, never>; Returns: string };
@@ -565,6 +615,7 @@ export type Database = {
           estado: string;
           fecha_emision: string | null;
           id: string;
+          mensaje: string | null;
           moneda: string;
           receptor_correo: string | null;
           receptor_nombre: string | null;
@@ -614,6 +665,7 @@ export type Database = {
           estado: string;
           fecha_emision: string | null;
           id: string;
+          mensaje: string | null;
           moneda: string;
           receptor_correo: string | null;
           receptor_nombre: string | null;
@@ -638,6 +690,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      guardar_borrador: {
+        Args: {
+          p_cliente_id: string;
+          p_comprobante_id?: string;
+          p_lineas: Json;
+        };
+        Returns: string;
+      };
       llamar_al_procesador: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -660,6 +720,7 @@ export type Database = {
           id: string;
           intentos: number;
           max_intentos: number;
+          paso: number;
           proximo_intento: string;
           tipo: string;
           tomado_hasta: string | null;

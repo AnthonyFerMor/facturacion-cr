@@ -1,6 +1,6 @@
-// Una API pública de Hacienda de mentira para los recorridos. Responde `/fe/cabys`
-// con la misma forma que la real: por texto, los códigos dentro de `cabys`; por
-// código, la lista sola.
+// Una API pública de Hacienda de mentira para los recorridos. Responde con la misma forma
+// que la real `/fe/cabys` (por texto, los códigos dentro de `cabys`; por código, la lista
+// sola) y `/indicadores/tc/dolar`.
 // Uso: node pruebas/hacienda-simulada.mjs <puerto>
 import { createServer } from "node:http";
 
@@ -21,6 +21,14 @@ const CODIGOS = [
   },
 ];
 
+/** El tipo de cambio lleva el día de hoy en Costa Rica: con otro, la app no lo usa. */
+function tipoDeCambioDeHoy() {
+  const fecha = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Costa_Rica",
+  }).format();
+  return { venta: { fecha, valor: 445.67 }, compra: { fecha, valor: 439.93 } };
+}
+
 const puerto = Number(process.argv[2]);
 
 createServer((solicitud, respuesta) => {
@@ -32,6 +40,9 @@ createServer((solicitud, respuesta) => {
 
   if (url.pathname === "/salud") {
     return responder(200, { ok: true });
+  }
+  if (url.pathname === "/indicadores/tc/dolar") {
+    return responder(200, tipoDeCambioDeHoy());
   }
   if (url.pathname !== "/fe/cabys") {
     return responder(404, { code: 404 });

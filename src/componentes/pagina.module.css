@@ -12,7 +12,7 @@
   position: sticky;
   top: 0;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr auto auto;
   gap: var(--e8);
   height: 100dvh;
   padding: var(--e6) var(--e4);
@@ -25,7 +25,18 @@
   text-decoration: none;
 }
 
+/* Dice siempre que nada sale de la app. Va pegado a la cuenta, y no a las secciones. */
+.modo {
+  min-height: 20px;
+  margin-bottom: calc(-1 * var(--e4));
+  padding: 0 var(--e2);
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-2);
+}
+
 .sesion {
+  /* La última fila, aunque el modo no esté. */
+  grid-row: 4;
   display: grid;
   justify-items: start;
   gap: var(--e1);
@@ -123,12 +134,21 @@
   .barra {
     position: static;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto;
+    grid-template-rows: var(--alto-barra) auto;
     align-items: center;
-    gap: var(--e4);
-    height: var(--alto-barra);
+    gap: 0 var(--e4);
+    height: auto;
     padding: 0 var(--e4);
     border-bottom: 1px solid var(--linea);
+  }
+
+  /* En un segundo renglón: al lado de la marca y el correo no cabe. */
+  .modo {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0 0 var(--e3);
+    box-sizing: content-box;
   }
 
   .marca {
@@ -136,6 +156,8 @@
   }
 
   .sesion {
+    grid-row: 1;
+    grid-column: 2;
     display: flex;
     align-items: center;
     justify-content: end;

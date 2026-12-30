@@ -30,7 +30,7 @@ import type { ComprobanteFirmado } from "./pasarela";
 type SinNulos<T> = { [Campo in keyof T]: NonNullable<T[Campo]> };
 
 type FilaDeComprobante = Tables<"comprobantes">;
-type PuedeFaltar = "clave" | "receptor_otras_senas";
+type PuedeFaltar = "clave" | "mensaje" | "receptor_otras_senas";
 
 /** Un comprobante que ya no es borrador: la base garantiza los datos que no son nulos. */
 export type ComprobanteEmitido = SinNulos<
@@ -122,11 +122,10 @@ function linea(datos: ComprobanteEmitido["lineas"][number]): LineaDelSdk {
   };
 }
 
-/**
- * El XML sin firmar, con los datos que Hacienda pide a su lado. El mismo comprobante da
- * siempre el mismo XML. Un comprobante emitido se puede armar siempre: si no, lanza.
- */
-export function armarXml(comprobante: ComprobanteEmitido): ComprobanteArmado {
+/** Lo que Hacienda pide al lado del XML. Sale de los datos guardados, sin armar nada. */
+export function datosDelEnvio(
+  comprobante: ComprobanteEmitido,
+): Omit<ComprobanteFirmado, "xml"> {
   const emision = new Date(comprobante.fecha_emision);
   const { clave } = sinFalla(
     armarClave({
@@ -138,10 +137,23 @@ export function armarXml(comprobante: ComprobanteEmitido): ComprobanteArmado {
     }),
   );
   const { fechaHora: fechaEmision } = sinFalla(fechaHoraDeCostaRica(emision));
-  const emisor = {
-    tipo: comprobante.emisor_tipo_identificacion as TipoDeIdentificacion,
-    numero: comprobante.emisor_numero_identificacion,
+  return {
+    clave,
+    fechaEmision,
+    emisor: {
+      tipo: comprobante.emisor_tipo_identificacion as TipoDeIdentificacion,
+      numero: comprobante.emisor_numero_identificacion,
+    },
   };
+}
+
+/**
+ * El XML sin firmar, con los datos que Hacienda pide a su lado. El mismo comprobante da
+ * siempre el mismo XML. Un comprobante emitido se puede armar siempre: si no, lanza.
+ */
+export function armarXml(comprobante: ComprobanteEmitido): ComprobanteArmado {
+  const datos = datosDelEnvio(comprobante);
+  const { clave, fechaEmision, emisor } = datos;
 
   const armar =
     comprobante.tipo === TIPO_NOTA_DE_CREDITO
@@ -201,5 +213,5 @@ export function armarXml(comprobante: ComprobanteEmitido): ComprobanteArmado {
     },
     informacionReferencia: referencias(comprobante),
   });
-  return { clave, fechaEmision, emisor, xmlSinFirma };
+  return { ...datos, xmlSinFirma };
 }

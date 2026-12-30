@@ -156,3 +156,39 @@ describe("ambiente del emisor", () => {
     expect(html).not.toContain("Cada ambiente lleva sus propias credenciales");
   });
 });
+
+// Sin dirección no se emite (decisión 0020), y un emisor guardado antes de esa regla no la
+// tiene. Esta es la pantalla donde se completa.
+describe("aviso de que falta la dirección", () => {
+  const FALTA = "Falta la dirección";
+  const GUARDADO: ValoresDelEmisor = {
+    ...EMISOR_NUEVO,
+    numero_identificacion: CONSULTADO,
+    nombre: NOMBRE,
+    codigo_postal: "11501",
+    otras_senas: "Calle inventada, casa 42",
+  };
+  const abrir = (inicial: ValoresDelEmisor) =>
+    renderToStaticMarkup(<FormularioEmisor inicial={inicial} />);
+
+  it.each([
+    ["el código postal", { codigo_postal: "" }],
+    ["las otras señas", { otras_senas: "" }],
+  ])("sale arriba si falta %s, con el botón que lleva a ella", (...caso) => {
+    const [, cambio] = caso;
+    const html = abrir({ ...GUARDADO, ...cambio });
+
+    expect(html).toContain(FALTA);
+    expect(html).toContain("sin ella no se puede emitir");
+    expect(html).toContain(">Completar la dirección</button>");
+    expect(html.indexOf(FALTA)).toBeLessThan(html.indexOf("Identificación"));
+  });
+
+  it("no sale con la dirección completa", () => {
+    expect(abrir(GUARDADO)).not.toContain(FALTA);
+  });
+
+  it("no sale en un emisor nuevo, que tiene todo por llenar", () => {
+    expect(abrir(EMISOR_NUEVO)).not.toContain(FALTA);
+  });
+});

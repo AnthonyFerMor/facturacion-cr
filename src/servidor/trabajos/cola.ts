@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "../supabase/tipos";
-import type { Cola, EstadoTrasFallo, Trabajo } from "./procesador";
+import type { Cierre, Cola, EstadoTrasFallo, Trabajo } from "./procesador";
 
 /**
  * La cola sobre Postgres. Cada operación es una función de la base, porque tomar,
@@ -25,14 +25,21 @@ export function crearCola(supabase: SupabaseClient<Database>): Cola {
         id: fila.id,
         tipo: fila.tipo,
         comprobanteId: fila.comprobante_id,
+        paso: fila.paso,
         intento: fila.intentos,
       };
     },
 
-    async cerrar(trabajo): Promise<void> {
+    async cerrar(trabajo, cierre: Cierre = {}): Promise<void> {
+      const { estado, mensaje, siguiente } = cierre;
       const { error } = await supabase.rpc("cerrar_trabajo", {
         p_id: trabajo.id,
         p_intento: trabajo.intento,
+        p_estado: estado,
+        p_mensaje: mensaje,
+        p_siguiente: siguiente?.tipo,
+        p_paso: siguiente?.paso,
+        p_espera_segundos: siguiente?.esperaSegundos,
       });
       if (error) {
         throw new Error(`No se pudo cerrar el trabajo: ${error.message}`);

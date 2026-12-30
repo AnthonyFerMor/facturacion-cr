@@ -1,6 +1,7 @@
 /** Las secciones de la app, en el orden de la barra. */
 export const SECCIONES = [
   { ruta: "/", nombre: "Inicio", icono: "inicio" },
+  { ruta: "/facturas", nombre: "Facturas", icono: "facturas" },
   { ruta: "/clientes", nombre: "Clientes", icono: "clientes" },
   { ruta: "/servicios", nombre: "Servicios", icono: "servicios" },
   { ruta: "/emisor", nombre: "Emisor", icono: "emisor" },

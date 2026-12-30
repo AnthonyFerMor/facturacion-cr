@@ -45,6 +45,8 @@ Lo que el XSD deja pasar lo revisa la app antes de armar:
 
 `validateDocumentXml` atiende cuatro validaciones a la vez por proceso. La quinta vuelve con `valid: false` y el mensaje «XML validation is busy», aunque el XML esté bien. Quien la llame tiene que tratar ese caso como una falla pasajera y reintentar, no como un comprobante mal armado.
 
+`validateDocumentXml` abre `xmllint.wasm`, un archivo que está al lado de su código. Next empaqueta el SDK y le cambia esa ruta: en la app, todo XML volvía inválido, y en Vitest pasaba. `next.config.ts` deja el SDK fuera del empaquetado con `serverExternalPackages`, y un recorrido de Playwright firma una factura con la app compilada.
+
 Si Hacienda cambia el XSD, las pruebas no se enteran: siguen usando el del SDK. Al actualizar el SDK se vuelve a comparar con el publicado.
 
 La firma también se verificó una vez sin el SDK: los dos resúmenes con lxml y la firma RSA con OpenSSL. El identificador de la política y su resumen son los del ejemplo del Anexo.

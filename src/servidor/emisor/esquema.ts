@@ -43,6 +43,17 @@ export const EMISOR_NUEVO: ValoresDelEmisor = {
   ambiente: "simulado",
 };
 
+/**
+ * Le falta la dirección, que se agregó después que los demás datos. Sin ella una factura no
+ * se emite (decisión 0020).
+ */
+export function sinDireccion(emisor: {
+  codigo_postal: string | null;
+  otras_senas: string | null;
+}): boolean {
+  return !emisor.codigo_postal || !emisor.otras_senas;
+}
+
 // Los largos salen del XSD de la versión 4.4: Nombre de 5 a 100 caracteres,
 // CorreoElectronico hasta 160, OtrasSenas de 5 a 250 y CodigoActividadEmisor de 6. La
 // sucursal y la terminal son los primeros 3 y 5 dígitos del consecutivo.

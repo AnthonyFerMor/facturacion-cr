@@ -38,7 +38,7 @@ describe("POST /api/trabajos/procesar", () => {
   beforeEach(() => {
     vi.stubEnv("SECRETO_TRABAJOS", SECRETO);
     const pendientes: Trabajo[] = [
-      { id: "t1", tipo: "prueba", comprobanteId: null, intento: 1 },
+      { id: "t1", tipo: "prueba", comprobanteId: null, paso: 0, intento: 1 },
     ];
     cerrados = [];
     const cola: Cola = {

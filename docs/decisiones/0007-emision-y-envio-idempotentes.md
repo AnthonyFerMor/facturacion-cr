@@ -1,6 +1,6 @@
 # 0007. Emisión y envío que se pueden repetir sin duplicar
 
-Fecha: 2026-11-10. Revisada: 2026-12-12. Estado: aceptada.
+Fecha: 2026-11-10. Revisada: 2026-12-29. Estado: aceptada.
 
 ## Contexto
 
@@ -27,7 +27,7 @@ El envío a Hacienda se hace una vez por intento, y cada resultado tiene su cami
 | Credenciales rechazadas (401 o 403) | El comprobante pasa a `error` con el mensaje «Hacienda rechazó las credenciales». Se reintenta a mano después de corregirlas. |
 | Sin respuesta o error del servidor | Se consulta el estado por la clave cinco veces a lo largo de diez minutos. Si aparece, sigue como recibido. Si no, se reenvía el mismo XML. Después de tres reenvíos sin éxito pasa a `error`. |
 
-La consulta del estado espera cada vez más: de cinco segundos a diez minutos durante las tres horas del plazo de Hacienda, y después una vez por hora hasta completar un día. Si no hubo respuesta, el comprobante pasa a `error` y se puede volver a consultar a mano.
+La consulta del estado espera cada vez más: de cinco segundos a diez minutos durante las tres horas del plazo de Hacienda, y después una vez por hora hasta completar un día. Si no hubo respuesta, el comprobante pasa a `error` y se puede volver a consultar a mano. Las esperas exactas y cómo se reparten en trabajos están en la [decisión 0021](0021-un-trabajo-por-paso.md).
 
 Cada correo se manda con una clave de idempotencia (comprobante y tipo de entrega) que el proveedor respeta por 24 horas, y queda anotado en `entregas`.
 
