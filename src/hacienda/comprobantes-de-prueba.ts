@@ -61,6 +61,7 @@ export function comprobanteEmitido(
     tipo: "09",
     moneda: "USD",
     situacion: "1",
+    referencia: null,
     creado_en: "2026-12-10T15:00:00+00:00",
     ambiente: "simulado",
     consecutivo: "00100001090000000001",

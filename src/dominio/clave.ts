@@ -14,6 +14,9 @@ const TIPO_DE_COMPROBANTE = /^(09|03)$/;
 /** El tipo de la factura de exportación, dentro del consecutivo. */
 export const TIPO_EXPORTACION = "09";
 
+/** El tipo de la nota de crédito. */
+export const TIPO_NOTA_DE_CREDITO = "03";
+
 const DIGITOS_DEL_NUMERO = 10;
 const NUMERO_MAXIMO = 9_999_999_999;
 

@@ -20,6 +20,12 @@ import { validarContraXsd } from "./xsd";
 const referencia = (nombre: string) =>
   readFileSync(new URL(`./referencias/${nombre}.xml`, import.meta.url), "utf8");
 
+const FACTURA_REFERIDA = {
+  tipo: "09",
+  clave: "50610122600010000004200100001090000000001187654321",
+  fecha_emision: "2026-12-11T05:30:00+00:00",
+};
+
 const ENTRADAS: [string, ComprobanteEmitido][] = [
   ["una-linea", comprobanteEmitido()],
   [
@@ -97,6 +103,30 @@ const ENTRADAS: [string, ComprobanteEmitido][] = [
       },
     ),
   ],
+  [
+    // Anula una factura que en UTC ya es del día siguiente.
+    "nota-de-credito",
+    comprobanteEmitido(
+      [
+        { cantidad: "1.5", precio: "33.33333", detalle: "Diseño de software" },
+        { cantidad: "2", precio: "60.5" },
+      ],
+      {
+        tipo: "03",
+        consecutivo: "00100001030000000001",
+        fecha_emision: "2026-12-15T16:05:09+00:00",
+        referencia: { ...FACTURA_REFERIDA, estado: "aceptado" },
+      },
+    ),
+  ],
+  [
+    "reemision",
+    comprobanteEmitido(undefined, {
+      consecutivo: "00100001090000000002",
+      fecha_emision: "2026-12-15T16:05:09+00:00",
+      referencia: { ...FACTURA_REFERIDA, estado: "rechazado" },
+    }),
+  ],
 ];
 
 describe("XML de referencia", () => {
@@ -129,6 +159,21 @@ it("no arma un comprobante con datos que la base no deja guardar", () => {
     armarXml(comprobanteEmitido(undefined, { emisor_codigo_postal: "1" })),
   ).toThrow("codigo-postal-invalido");
 });
+
+// La base no deja emitirlos así. Si uno llegara hasta acá, el XML diría que anula una
+// factura rechazada o que reemplaza una válida.
+it.each([
+  ["03", "rechazado", "no-esta-aceptado"],
+  ["09", "aceptado", "no-esta-rechazado"],
+])(
+  "no arma uno del tipo %s que se refiere a una factura en %s",
+  (tipo, estado, motivo) => {
+    const referencia = { ...FACTURA_REFERIDA, estado };
+    expect(() =>
+      armarXml(comprobanteEmitido(undefined, { tipo, referencia })),
+    ).toThrow(motivo);
+  },
+);
 
 /** Cada monto del XML por etiqueta, con los ceros que el SDK omite. No redondea. */
 function montosDelXml(xml: string) {
