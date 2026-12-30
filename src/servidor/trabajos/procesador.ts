@@ -2,12 +2,28 @@
 // pasa el paso a su ejecutor y lo cierra o lo reprograma, hasta que la cola queda
 // vacía o se acaba el tiempo de la llamada.
 
+import type { EstadoDelComprobante } from "@/dominio/estados";
+
+import { registrarError, registrarInfo } from "../registro";
+import { esperaTrasFallo, PRESUPUESTO_MS } from "./tiempos";
+
 export type Trabajo = {
   id: string;
   tipo: string;
   comprobanteId: string | null;
+  /** Por cuál de sus pasos va, empezando en 0 (decisión 0021). */
+  paso: number;
   /** El número de este intento, empezando en 1. */
   intento: number;
+};
+
+/** Lo que deja un paso. Se guarda en la misma transacción que cierra el trabajo. */
+export type Cierre = {
+  /** El estado al que pasa el comprobante. */
+  estado?: EstadoDelComprobante;
+  /** Por qué, escrito para la persona. */
+  mensaje?: string;
+  siguiente?: { tipo: string; paso: number; esperaSegundos: number };
 };
 
 export type EstadoTrasFallo = "pendiente" | "fallido";
@@ -16,7 +32,8 @@ export type EstadoTrasFallo = "pendiente" | "fallido";
 export interface Cola {
   /** Toma el trabajo vencido más viejo, o null si no hay ninguno. */
   tomar(): Promise<Trabajo | null>;
-  cerrar(trabajo: Trabajo): Promise<void>;
+  /** Si otro procesador ya había tomado el trabajo, no guarda nada. */
+  cerrar(trabajo: Trabajo, cierre?: Cierre): Promise<void>;
   /** Devuelve cómo quedó el trabajo, o null si otro procesador ya lo había tomado. */
   reprogramar(
     trabajo: Trabajo,
@@ -30,7 +47,7 @@ export interface Cola {
  * La cola puede entregar el mismo trabajo más de una vez, así que el paso tiene que
  * dar el mismo resultado si se repite (decisión 0007).
  */
-export type Ejecutor = (trabajo: Trabajo) => Promise<void>;
+export type Ejecutor = (trabajo: Trabajo) => Promise<Cierre | void>;
 
 export type Resumen = {
   hechos: number;
@@ -38,22 +55,7 @@ export type Resumen = {
   fallidos: number;
 };
 
-const ESPERA_INICIAL_SEGUNDOS = 30;
-const FACTOR_DE_ESPERA = 4;
-const ESPERA_MAXIMA_SEGUNDOS = 60 * 60;
-// pg_net espera 30 segundos la respuesta del procesador: se deja de tomar trabajos
-// antes, para que el último alcance a terminar.
-const PRESUPUESTO_MS = 25_000;
 const LARGO_MAXIMO_DEL_ERROR = 500;
-
-/**
- * Cuánto se espera para reintentar después de que falló el intento `intento`:
- * 30 segundos, 2 minutos, 8 minutos, 32 minutos y, de ahí en adelante, una hora.
- */
-export function esperaTrasFallo(intento: number): number {
-  const espera = ESPERA_INICIAL_SEGUNDOS * FACTOR_DE_ESPERA ** (intento - 1);
-  return Math.min(espera, ESPERA_MAXIMA_SEGUNDOS);
-}
 
 function textoDelError(error: unknown): string {
   const texto = error instanceof Error ? error.message : String(error);
@@ -63,13 +65,21 @@ function textoDelError(error: unknown): string {
 async function ejecutar(
   trabajo: Trabajo,
   ejecutores: Readonly<Record<string, Ejecutor>>,
-): Promise<void> {
+): Promise<Cierre | void> {
   const ejecutor = ejecutores[trabajo.tipo];
   if (!ejecutor) {
     throw new Error(`No hay ejecutor para el tipo "${trabajo.tipo}".`);
   }
-  await ejecutor(trabajo);
+  return ejecutor(trabajo);
 }
+
+/** Lo que llevan los logs de un trabajo (decisión 0008). */
+const datosDelLog = ({ id, tipo, comprobanteId, intento }: Trabajo) => ({
+  comprobante: comprobanteId ?? undefined,
+  trabajo: id,
+  tipo,
+  intento,
+});
 
 export async function procesarTrabajos(
   cola: Cola,
@@ -88,8 +98,11 @@ export async function procesarTrabajos(
       break;
     }
     try {
-      await ejecutar(trabajo, ejecutores);
+      const cierre = await ejecutar(trabajo, ejecutores);
+      await cola.cerrar(trabajo, cierre || undefined);
     } catch (error) {
+      // El motivo queda en el trabajo, no en el log.
+      registrarError("Un trabajo falló", datosDelLog(trabajo));
       const estado = await cola.reprogramar(
         trabajo,
         textoDelError(error),
@@ -102,7 +115,7 @@ export async function procesarTrabajos(
       }
       continue;
     }
-    await cola.cerrar(trabajo);
+    registrarInfo("Un trabajo terminó", datosDelLog(trabajo));
     resumen.hechos += 1;
   }
   return resumen;
