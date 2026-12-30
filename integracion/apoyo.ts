@@ -1,8 +1,8 @@
-// Lo que comparten las pruebas de integración que emiten: una persona con su emisor y su
-// cliente, y la emisión de un borrador con los montos que calcula el dominio.
+// Lo que comparten las pruebas que emiten: una persona con su emisor y su cliente, y la
+// emisión de un borrador con los montos que calcula el dominio. Lo usan las de integración,
+// con Vitest, y un recorrido de Playwright, así que no importa nada de ninguno de los dos.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { expect } from "vitest";
 
 import {
   calcularLinea,
@@ -128,7 +128,9 @@ export async function crearBorradores(
       precio_unitario: Number(PRECIO),
     })),
   );
-  expect(error).toBeNull();
+  if (error) {
+    throw new Error(error.message);
+  }
   return borradores.map(({ id }) => id);
 }
 
@@ -178,5 +180,35 @@ export function emitir(
     p_total_venta_neta: numero(resumen.totalVentaNeta),
     p_total_impuesto: numero(resumen.totalImpuesto),
     p_total_comprobante: numero(resumen.totalComprobante),
+  });
+}
+
+/** Pasa una factura a `aceptado`, como lo haría la respuesta de Hacienda. */
+export async function aceptar(id: string): Promise<void> {
+  for (const estado of ["enviado", "aceptado"]) {
+    const { error } = await servicio
+      .from("comprobantes")
+      .update({ estado })
+      .eq("id", id);
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+}
+
+/** Anula una factura aceptada con su nota de crédito. */
+export function anular(
+  { emisorId }: Persona,
+  facturaId: string,
+  {
+    codigoDeSeguridad = "87654321",
+    emision = new Date(),
+  }: { codigoDeSeguridad?: string; emision?: Date } = {},
+) {
+  return servicio.rpc("emitir_nota_de_credito", {
+    p_factura_id: facturaId,
+    p_emisor_id: emisorId,
+    p_fecha_emision: emision.toISOString(),
+    p_codigo_seguridad: codigoDeSeguridad,
   });
 }

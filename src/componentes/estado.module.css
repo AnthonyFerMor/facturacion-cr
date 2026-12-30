@@ -1,6 +1,7 @@
+/* Con la línea de base, el punto queda junto al primer renglón si el texto ocupa varios. */
 .estado {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--e2);
 }
 

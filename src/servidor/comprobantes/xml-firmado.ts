@@ -4,13 +4,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Ambiente } from "@/dominio/ambientes";
-import { armarXml, type ComprobanteEmitido } from "@/hacienda/armado";
+import {
+  armarXml,
+  type ComprobanteEmitido,
+  datosDelEnvio,
+} from "@/hacienda/armado";
 import { firmarComprobante, type ResultadoDeFirma } from "@/hacienda/firma";
 
 import { abrirLlave } from "../credenciales/cifradas";
 import { crearClienteDeServicio } from "../supabase/servicio";
 import type { Database } from "../supabase/tipos";
-import { bajarArchivo, guardarArchivo, rutaDelArchivo } from "./archivos";
+import {
+  bajarArchivo,
+  buscarArchivo,
+  guardarArchivo,
+  rutaDelArchivo,
+} from "./archivos";
 
 type Servicio = SupabaseClient<Database>;
 
@@ -21,7 +30,9 @@ export async function leerEmitido(
 ): Promise<ComprobanteEmitido> {
   const { data, error } = await supabase
     .from("comprobantes")
-    .select("*, lineas:lineas_comprobante(*)")
+    .select(
+      "*, lineas:lineas_comprobante(*), referencia:referencia_id(tipo, estado, clave, fecha_emision)",
+    )
     .eq("id", id)
     .order("numero", { referencedTable: "lineas" })
     .single();
@@ -31,63 +42,64 @@ export async function leerEmitido(
   if (data.estado === "borrador") {
     throw new Error("Un borrador no se firma: primero se emite.");
   }
-  // Fuera de `borrador`, `emitir_comprobante` y las restricciones de las tablas no dejan
+  // Fuera de `borrador`, las funciones que emiten y las restricciones de las tablas no dejan
   // ninguno de estos datos vacío.
   return data as ComprobanteEmitido;
 }
 
-async function bajarXml(supabase: Servicio, ruta: string): Promise<string> {
+/** El XML que ya está guardado. Si falta, lanza. */
+async function leerGuardado(supabase: Servicio, ruta: string): Promise<string> {
   return (await bajarArchivo(supabase, ruta)).toString("utf8");
 }
 
 /**
  * El XML firmado de un comprobante emitido. La primera vez lo arma, lo firma, lo guarda y
- * escribe la clave; después devuelve el guardado. No comprueba de quién es el comprobante:
- * lo hace antes quien la llama. Una falla de la base o de Storage se lanza y se puede
- * repetir.
+ * escribe la clave; después devuelve el guardado, sin armarlo ni firmarlo. No comprueba de
+ * quién es el comprobante: lo hace antes quien la llama. Una falla de la base o de Storage
+ * se lanza y se puede repetir.
  */
 export async function obtenerXmlFirmado(
   comprobanteId: string,
 ): Promise<ResultadoDeFirma> {
   const supabase = crearClienteDeServicio();
   const comprobante = await leerEmitido(supabase, comprobanteId);
-  const armado = armarXml(comprobante);
-  const ruta = rutaDelArchivo(comprobante, `${armado.clave}.xml`);
+  const datos = datosDelEnvio(comprobante);
+  const ruta = rutaDelArchivo(comprobante, `${datos.clave}.xml`);
 
-  // La clave se escribe después del archivo: si está, el archivo también.
+  // La clave se escribe después del archivo: si está, el archivo también. Firmar otra vez
+  // daría un XML distinto del que pudo haber recibido Hacienda.
   if (comprobante.clave) {
-    const { clave, fechaEmision, emisor } = armado;
-    const xml = await bajarXml(supabase, ruta);
-    return { ok: true, firmado: { clave, fechaEmision, emisor, xml } };
+    const xml = await leerGuardado(supabase, ruta);
+    return { ok: true, firmado: { ...datos, xml } };
   }
 
-  const resultado = await firmarComprobante(armado, () =>
-    abrirLlave({
-      id: comprobante.emisor_id,
-      ambiente: comprobante.ambiente as Ambiente,
-    }),
-  );
-  if (!resultado.ok) {
-    return resultado;
-  }
-
-  let { firmado } = resultado;
-  // Otra llamada pudo guardarlo primero, o una anterior se cortó antes de escribir la
-  // clave. Cada firma lleva su hora y da otro XML: vale el que quedó guardado.
-  const esNuevo = await guardarArchivo(supabase, ruta, {
-    contenido: Buffer.from(firmado.xml, "utf8"),
-    tipo: "application/xml",
-  });
-  if (!esNuevo) {
-    firmado = { ...firmado, xml: await bajarXml(supabase, ruta) };
+  // Una llamada anterior se pudo cortar antes de escribir la clave.
+  let xml = (await buscarArchivo(supabase, ruta))?.toString("utf8");
+  if (xml === undefined) {
+    const resultado = await firmarComprobante(armarXml(comprobante), () =>
+      abrirLlave({
+        id: comprobante.emisor_id,
+        ambiente: comprobante.ambiente as Ambiente,
+      }),
+    );
+    if (!resultado.ok) {
+      return resultado;
+    }
+    // Otra llamada pudo guardarlo primero. Cada firma lleva su hora y da otro XML: vale el
+    // que quedó guardado.
+    const esNuevo = await guardarArchivo(supabase, ruta, {
+      contenido: Buffer.from(resultado.firmado.xml, "utf8"),
+      tipo: "application/xml",
+    });
+    xml = esNuevo ? resultado.firmado.xml : await leerGuardado(supabase, ruta);
   }
 
   const { error } = await supabase
     .from("comprobantes")
-    .update({ clave: firmado.clave })
+    .update({ clave: datos.clave })
     .eq("id", comprobanteId);
   if (error) {
     throw new Error(`No se pudo guardar la clave: ${error.code}`);
   }
-  return { ok: true, firmado };
+  return { ok: true, firmado: { ...datos, xml } };
 }

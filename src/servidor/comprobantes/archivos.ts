@@ -9,8 +9,9 @@ import type { Database } from "../supabase/tipos";
 /** El bucket privado con los archivos de los comprobantes. Lo crea una migración. */
 export const BUCKET_DE_COMPROBANTES = "comprobantes";
 
-// Lo que contesta Storage cuando ya hay un archivo en esa ruta.
+// Lo que contesta Storage cuando ya hay un archivo en esa ruta y cuando no hay ninguno.
 const YA_EXISTE = "409";
+const NO_EXISTE = "404";
 
 type Servicio = SupabaseClient<Database>;
 
@@ -34,17 +35,33 @@ export function rutaDelArchivo(
   return `${comprobante.emisor_id}/${comprobante.ambiente}/${anio}/${mes}/${nombre}`;
 }
 
+/** El contenido de un archivo, o `null` si no está. Cualquier otra falla se lanza. */
+export async function buscarArchivo(
+  supabase: Servicio,
+  ruta: string,
+): Promise<Buffer | null> {
+  const { data, error } = await supabase.storage
+    .from(BUCKET_DE_COMPROBANTES)
+    .download(ruta);
+  if (!error) {
+    return Buffer.from(await data.arrayBuffer());
+  }
+  if ("statusCode" in error && error.statusCode === NO_EXISTE) {
+    return null;
+  }
+  throw new Error(`No se pudo leer un archivo guardado: ${error.message}`);
+}
+
+/** El contenido de un archivo que ya se guardó. Si falta, lanza. */
 export async function bajarArchivo(
   supabase: Servicio,
   ruta: string,
 ): Promise<Buffer> {
-  const { data, error } = await supabase.storage
-    .from(BUCKET_DE_COMPROBANTES)
-    .download(ruta);
-  if (error) {
-    throw new Error(`No se pudo leer un archivo guardado: ${error.message}`);
+  const contenido = await buscarArchivo(supabase, ruta);
+  if (!contenido) {
+    throw new Error("Falta un archivo guardado de un comprobante.");
   }
-  return Buffer.from(await data.arrayBuffer());
+  return contenido;
 }
 
 /** Guarda un archivo. Devuelve `false`, sin cambiar nada, si ya había uno en esa ruta. */

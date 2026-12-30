@@ -20,12 +20,14 @@ import {
 } from "@/servidor/servicios/acciones";
 import {
   LARGO_MAXIMO_DEL_DETALLE,
+  precioEnTexto,
   revisarServicio,
   valoresDelFormulario,
   type ValoresDelServicio,
 } from "@/servidor/servicios/esquema";
 
 import { BusquedaDeCabys } from "./busqueda";
+import { avisoDelPrecio, precioConMoneda } from "./precio";
 
 const SIN_ENVIAR: EstadoDelServicio = {};
 
@@ -74,7 +76,8 @@ export function FormularioServicio({
   }
 
   const detalle = valores.detalle.trim();
-  const precio = valores.precio_unitario.trim();
+  // Como se va a guardar y no como está escrito: «1,200» es uno con veinte.
+  const precio = precioEnTexto.safeParse(valores.precio_unitario);
 
   return (
     <div className={forma.conVista}>
@@ -142,6 +145,7 @@ export function FormularioServicio({
                 inputMode="decimal"
                 autoComplete="off"
                 ayuda="Sin separador de miles, como 45,50"
+                aviso={avisoDelPrecio(valores.precio_unitario, valores.moneda)}
                 value={valores.precio_unitario}
                 onChange={(evento) =>
                   cambiar("precio_unitario", evento.target.value)
@@ -175,12 +179,14 @@ export function FormularioServicio({
         >
           <Factura
             lineas={
-              detalle || precio
+              detalle || precio.success
                 ? [
                     {
                       detalle: detalle || "Detalle del servicio",
                       cantidad: `1 ${valores.unidad_medida}`,
-                      total: precio ? `${valores.moneda} ${precio}` : undefined,
+                      total: precio.success
+                        ? precioConMoneda(Number(precio.data), valores.moneda)
+                        : undefined,
                     },
                   ]
                 : undefined

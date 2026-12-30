@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  type Cierre,
   type Cola,
-  esperaTrasFallo,
   procesarTrabajos,
   type Trabajo,
 } from "./procesador";
@@ -12,35 +12,46 @@ const MAX_INTENTOS = 5;
 /** Una cola en memoria que anota lo que el procesador hizo con cada trabajo. */
 function colaDePrueba(pendientes: Trabajo[]) {
   const cerrados: string[] = [];
+  const cierres: (Cierre | undefined)[] = [];
   const reprogramados: { id: string; error: string; espera: number }[] = [];
   const cola: Cola = {
     tomar: async () => pendientes.shift() ?? null,
-    cerrar: async (trabajo) => {
+    cerrar: async (trabajo, cierre) => {
       cerrados.push(trabajo.id);
+      cierres.push(cierre);
     },
     reprogramar: async (trabajo, error, espera) => {
       reprogramados.push({ id: trabajo.id, error, espera });
       return trabajo.intento >= MAX_INTENTOS ? "fallido" : "pendiente";
     },
   };
-  return { cola, cerrados, reprogramados };
+  return { cola, cerrados, cierres, reprogramados };
 }
 
 function trabajo(id: string, cambios: Partial<Trabajo> = {}): Trabajo {
-  return { id, tipo: "enviar", comprobanteId: null, intento: 1, ...cambios };
+  return {
+    id,
+    tipo: "enviar",
+    comprobanteId: null,
+    paso: 0,
+    intento: 1,
+    ...cambios,
+  };
 }
 
-// Hacienda puede estar caída minutos u horas. Si los reintentos fueran seguidos, la
-// cola gastaría todos los intentos de un comprobante antes de que Hacienda vuelva.
-describe("esperaTrasFallo", () => {
-  it("espera cada vez más: 30 segundos, 2, 8 y 32 minutos", () => {
-    expect([1, 2, 3, 4].map(esperaTrasFallo)).toEqual([30, 120, 480, 1920]);
-  });
+const logs: unknown[] = [];
 
-  it("nunca espera más de una hora", () => {
-    expect(esperaTrasFallo(5)).toBe(3600);
-    expect(esperaTrasFallo(40)).toBe(3600);
-  });
+beforeEach(() => {
+  logs.length = 0;
+  const guardar = (linea: unknown) => {
+    logs.push(JSON.parse(String(linea)));
+  };
+  vi.spyOn(console, "info").mockImplementation(guardar);
+  vi.spyOn(console, "error").mockImplementation(guardar);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("procesarTrabajos", () => {
@@ -58,6 +69,37 @@ describe("procesarTrabajos", () => {
     expect(cerrados).toEqual(["a"]);
     expect(reprogramados).toEqual([]);
     expect(resumen).toEqual({ hechos: 1, reprogramados: 0, fallidos: 0 });
+  });
+
+  // El estado nuevo y el paso que sigue se guardan al cerrar: si el procesador no se los
+  // pasara a la cola, el comprobante quedaría quieto y nadie lo notaría.
+  it("cierra el trabajo con lo que dejó su paso", async () => {
+    const { cola, cierres } = colaDePrueba([trabajo("a")]);
+    const cierre: Cierre = {
+      estado: "enviado",
+      siguiente: { tipo: "consultar", paso: 0, esperaSegundos: 5 },
+    };
+
+    await procesarTrabajos(cola, { enviar: async () => cierre });
+
+    expect(cierres).toEqual([cierre]);
+  });
+
+  // La base puede rechazar un cierre, por ejemplo por un cambio de estado que no va. El
+  // motivo tiene que quedar a la vista y los demás trabajos tienen que seguir.
+  it("reprograma el trabajo que la cola no pudo cerrar y sigue con el siguiente", async () => {
+    const { cola, reprogramados } = colaDePrueba([trabajo("a"), trabajo("b")]);
+    const cerrar = vi
+      .spyOn(cola, "cerrar")
+      .mockRejectedValueOnce(new Error("Un comprobante no pasa de a a b."));
+
+    const resumen = await procesarTrabajos(cola, { enviar: async () => {} });
+
+    expect(reprogramados).toEqual([
+      { id: "a", error: "Un comprobante no pasa de a a b.", espera: 30 },
+    ]);
+    expect(cerrar).toHaveBeenCalledTimes(2);
+    expect(resumen).toEqual({ hechos: 1, reprogramados: 1, fallidos: 0 });
   });
 
   // Un trabajo que falla no puede frenar a los que vienen detrás ni perderse:
@@ -142,5 +184,50 @@ describe("procesarTrabajos", () => {
 
     expect(cerrados).toEqual(["a"]);
     expect(resumen.hechos).toBe(1);
+  });
+});
+
+// Con el id del trabajo se llega a su motivo, que está en la base (decisión 0008).
+describe("los logs de cada trabajo", () => {
+  const enviado = { comprobanteId: "c1", intento: 3 };
+
+  it("dicen el comprobante, el trabajo y el intento del que terminó", async () => {
+    const { cola } = colaDePrueba([trabajo("a", enviado)]);
+
+    await procesarTrabajos(cola, { enviar: async () => {} });
+
+    expect(logs).toEqual([
+      {
+        nivel: "info",
+        mensaje: "Un trabajo terminó",
+        comprobante: "c1",
+        trabajo: "a",
+        tipo: "enviar",
+        intento: 3,
+      },
+    ]);
+  });
+
+  // Un error puede traer un dato del emisor adentro, y el log lo lee cualquiera con acceso
+  // al panel.
+  it("dicen lo mismo del que falló, sin el texto del error", async () => {
+    const { cola } = colaDePrueba([trabajo("a", enviado)]);
+
+    await procesarTrabajos(cola, {
+      enviar: async () => {
+        throw new Error("texto-del-error");
+      },
+    });
+
+    expect(logs).toEqual([
+      {
+        nivel: "error",
+        mensaje: "Un trabajo falló",
+        comprobante: "c1",
+        trabajo: "a",
+        tipo: "enviar",
+        intento: 3,
+      },
+    ]);
   });
 });

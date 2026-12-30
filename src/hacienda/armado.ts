@@ -1,11 +1,15 @@
-// Arma el XML de una factura de exportación con el SDK, a partir del comprobante emitido
-// (decisión 0002). No calcula nada: los montos salen de la base como los dejó
-// `emitir_comprobante`. La base los da como number, que guarda exactas las quince cifras
-// que admite la app (decisión 0003), y con ese number no se hace ninguna cuenta.
+// Arma con el SDK el XML de una factura de exportación o de una nota de crédito, a partir
+// del comprobante emitido (decisión 0002). No calcula nada: los montos salen de la base como
+// quedaron al emitirlo. La base los da como number, que guarda exactas las quince cifras que
+// admite la app (decisión 0003), y con ese number no se hace ninguna cuenta.
 
-import { buildFacturaExportacionXml } from "@dojocoding/hacienda-sdk";
+import {
+  buildFacturaExportacionXml,
+  buildNotaCreditoXml,
+} from "@dojocoding/hacienda-sdk";
 
-import { armarClave } from "@/dominio/clave";
+import { armarClave, TIPO_NOTA_DE_CREDITO } from "@/dominio/clave";
+import type { EstadoDelComprobante } from "@/dominio/estados";
 import {
   CONDICION_DE_VENTA,
   IVA,
@@ -14,6 +18,11 @@ import {
 } from "@/dominio/factura-de-exportacion";
 import { fechaHoraDeCostaRica } from "@/dominio/fechas";
 import type { TipoDeIdentificacion } from "@/dominio/identificacion";
+import {
+  type Referencia,
+  referenciaParaAnular,
+  referenciaParaReemitir,
+} from "@/dominio/referencia";
 import type { Tables } from "@/servidor/supabase/tipos";
 
 import type { ComprobanteFirmado } from "./pasarela";
@@ -21,15 +30,19 @@ import type { ComprobanteFirmado } from "./pasarela";
 type SinNulos<T> = { [Campo in keyof T]: NonNullable<T[Campo]> };
 
 type FilaDeComprobante = Tables<"comprobantes">;
-type PuedeFaltar = "clave" | "receptor_otras_senas";
+type PuedeFaltar = "clave" | "mensaje" | "receptor_otras_senas";
 
 /** Un comprobante que ya no es borrador: la base garantiza los datos que no son nulos. */
 export type ComprobanteEmitido = SinNulos<
-  Omit<FilaDeComprobante, PuedeFaltar>
+  Omit<FilaDeComprobante, PuedeFaltar | "referencia_id">
 > &
   Pick<FilaDeComprobante, PuedeFaltar> & {
     /** En el orden en que van en la factura. */
     lineas: SinNulos<Tables<"lineas_comprobante">>[];
+    /** El que anula, si es una nota de crédito, o el rechazado que reemplaza. */
+    referencia: SinNulos<
+      Pick<FilaDeComprobante, "tipo" | "estado" | "clave" | "fecha_emision">
+    > | null;
   };
 
 /** Lo mismo que un comprobante firmado, con el XML todavía sin firma. */
@@ -68,6 +81,24 @@ function ubicacion(comprobante: ComprobanteEmitido) {
   };
 }
 
+/** Una como mucho: la app no emite un comprobante que se refiera a dos. */
+function referencias({ tipo, referencia }: ComprobanteEmitido): Referencia[] {
+  if (!referencia) {
+    return [];
+  }
+  const referir =
+    tipo === TIPO_NOTA_DE_CREDITO
+      ? referenciaParaAnular
+      : referenciaParaReemitir;
+  const resultado = referir({
+    tipo: referencia.tipo,
+    estado: referencia.estado as EstadoDelComprobante,
+    clave: referencia.clave,
+    emision: new Date(referencia.fecha_emision),
+  });
+  return [sinFalla(resultado).referencia];
+}
+
 function linea(datos: ComprobanteEmitido["lineas"][number]): LineaDelSdk {
   return {
     numeroLinea: datos.numero,
@@ -91,11 +122,10 @@ function linea(datos: ComprobanteEmitido["lineas"][number]): LineaDelSdk {
   };
 }
 
-/**
- * El XML sin firmar, con los datos que Hacienda pide a su lado. El mismo comprobante da
- * siempre el mismo XML. Un comprobante emitido se puede armar siempre: si no, lanza.
- */
-export function armarXml(comprobante: ComprobanteEmitido): ComprobanteArmado {
+/** Lo que Hacienda pide al lado del XML. Sale de los datos guardados, sin armar nada. */
+export function datosDelEnvio(
+  comprobante: ComprobanteEmitido,
+): Omit<ComprobanteFirmado, "xml"> {
   const emision = new Date(comprobante.fecha_emision);
   const { clave } = sinFalla(
     armarClave({
@@ -107,12 +137,29 @@ export function armarXml(comprobante: ComprobanteEmitido): ComprobanteArmado {
     }),
   );
   const { fechaHora: fechaEmision } = sinFalla(fechaHoraDeCostaRica(emision));
-  const emisor = {
-    tipo: comprobante.emisor_tipo_identificacion as TipoDeIdentificacion,
-    numero: comprobante.emisor_numero_identificacion,
+  return {
+    clave,
+    fechaEmision,
+    emisor: {
+      tipo: comprobante.emisor_tipo_identificacion as TipoDeIdentificacion,
+      numero: comprobante.emisor_numero_identificacion,
+    },
   };
+}
 
-  const xmlSinFirma = buildFacturaExportacionXml({
+/**
+ * El XML sin firmar, con los datos que Hacienda pide a su lado. El mismo comprobante da
+ * siempre el mismo XML. Un comprobante emitido se puede armar siempre: si no, lanza.
+ */
+export function armarXml(comprobante: ComprobanteEmitido): ComprobanteArmado {
+  const datos = datosDelEnvio(comprobante);
+  const { clave, fechaEmision, emisor } = datos;
+
+  const armar =
+    comprobante.tipo === TIPO_NOTA_DE_CREDITO
+      ? buildNotaCreditoXml
+      : buildFacturaExportacionXml;
+  const xmlSinFirma = armar({
     clave,
     // En un sistema de uso propio, el Anexo pide la identificación del mismo emisor.
     proveedorSistemas: emisor.numero,
@@ -164,6 +211,7 @@ export function armarXml(comprobante: ComprobanteEmitido): ComprobanteArmado {
       ],
       totalComprobante: comprobante.total_comprobante,
     },
+    informacionReferencia: referencias(comprobante),
   });
-  return { clave, fechaEmision, emisor, xmlSinFirma };
+  return { ...datos, xmlSinFirma };
 }

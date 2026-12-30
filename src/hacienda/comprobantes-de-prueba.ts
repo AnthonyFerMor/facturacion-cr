@@ -61,6 +61,7 @@ export function comprobanteEmitido(
     tipo: "09",
     moneda: "USD",
     situacion: "1",
+    referencia: null,
     creado_en: "2026-12-10T15:00:00+00:00",
     ambiente: "simulado",
     consecutivo: "00100001090000000001",
@@ -86,6 +87,7 @@ export function comprobanteEmitido(
     total_impuesto: deLaBase(resumen.totalImpuesto),
     total_comprobante: deLaBase(resumen.totalComprobante),
     clave: null,
+    mensaje: null,
     lineas: calculadas.map((calculada, posicion) => ({
       comprobante_id: id,
       numero: posicion + 1,

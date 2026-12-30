@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { codigoDeLectura, ocultarSecretos, registrarError } from "./registro";
+import {
+  codigoDeLectura,
+  ocultarSecretos,
+  registrarError,
+  registrarInfo,
+} from "./registro";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -13,6 +18,7 @@ describe("datos que llegan a los logs", () => {
       codigo: "23505",
       comprobante: "c1",
       trabajo: "t1",
+      tipo: "enviar",
       intento: 2,
     };
 
@@ -69,6 +75,23 @@ describe("registro de una falla", () => {
     expect(JSON.parse(String(salida.mock.calls[0][0]))).toEqual({
       nivel: "error",
       mensaje: "No se guardó",
+    });
+  });
+});
+
+describe("registro de algo que salió bien", () => {
+  // Va por la salida normal: el panel separa las fallas por la otra.
+  it("escribe una línea de JSON con su nivel, también sin los secretos", () => {
+    const salida = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    registrarInfo("Se envió", { trabajo: "t1", pin: "valor-secreto" });
+
+    expect(salida).toHaveBeenCalledOnce();
+    expect(JSON.parse(String(salida.mock.calls[0][0]))).toEqual({
+      nivel: "info",
+      mensaje: "Se envió",
+      trabajo: "t1",
+      pin: "[oculto]",
     });
   });
 });

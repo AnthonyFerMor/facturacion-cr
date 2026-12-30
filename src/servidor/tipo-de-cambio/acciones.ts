@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { diaDeCostaRica } from "@/dominio/fechas";
 
 import { registrarError } from "../registro";
@@ -50,6 +52,8 @@ export async function guardarTipoDeCambioManual(
 
   const guardado = await guardarManual(supabase, hoy.dia, revision.venta);
   if (guardado.ok) {
+    // La vista previa de una factura lo muestra y calcula con él el total en colones.
+    revalidatePath("/facturas", "layout");
     return { guardado: { dia: hoy.dia } };
   }
   if (guardado.codigo === SIN_PERMISO) {

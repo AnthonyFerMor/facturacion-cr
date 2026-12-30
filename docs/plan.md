@@ -59,7 +59,7 @@ Recorrido: crear un cliente del exterior y un servicio con su CAByS usando solo 
 - `emitir_comprobante`: reserva del consecutivo, paso de borrador a emitido y comprobante que ya no se puede editar, con la prueba de concurrencia.
 - Tipo de cambio de venta de referencia: consulta a `/indicadores/tc/dolar`, guardado en `tipos_cambio` y entrada a mano si la API no responde.
 - Armado y firma: del comprobante guardado al XML del SDK, validación contra el XSD, firma, XML de referencia y guardado de `clave.xml` en el bucket privado.
-- Pantalla de nueva factura: borrador, líneas, totales con su equivalente en colones, y emitir. En esta etapa el XML se arma y se firma al emitir; en la etapa 4 ese paso pasa al trabajo `enviar`.
+- Pantalla de nueva factura: borrador, líneas, totales con su equivalente en colones, y emitir. El XML lo arma y lo firma el trabajo `enviar`, de la etapa 4: la acción de emitir llama a `procesarAlTerminar` para que salga enseguida.
 
 Recorrido: llenar una factura de exportación en dólares, emitirla, descargar su XML firmado y comprobar que pasa el XSD.
 

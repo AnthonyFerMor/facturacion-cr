@@ -70,12 +70,14 @@ export type Database = {
           estado: string;
           fecha_emision: string | null;
           id: string;
+          mensaje: string | null;
           moneda: string;
           receptor_correo: string | null;
           receptor_nombre: string | null;
           receptor_numero_identificacion: string | null;
           receptor_otras_senas: string | null;
           receptor_tipo_identificacion: string | null;
+          referencia_id: string | null;
           situacion: string;
           tipo: string;
           tipo_cambio: number | null;
@@ -105,12 +107,14 @@ export type Database = {
           estado?: string;
           fecha_emision?: string | null;
           id?: string;
+          mensaje?: string | null;
           moneda?: string;
           receptor_correo?: string | null;
           receptor_nombre?: string | null;
           receptor_numero_identificacion?: string | null;
           receptor_otras_senas?: string | null;
           receptor_tipo_identificacion?: string | null;
+          referencia_id?: string | null;
           situacion?: string;
           tipo?: string;
           tipo_cambio?: number | null;
@@ -139,12 +143,14 @@ export type Database = {
           estado?: string;
           fecha_emision?: string | null;
           id?: string;
+          mensaje?: string | null;
           moneda?: string;
           receptor_correo?: string | null;
           receptor_nombre?: string | null;
           receptor_numero_identificacion?: string | null;
           receptor_otras_senas?: string | null;
           receptor_tipo_identificacion?: string | null;
+          referencia_id?: string | null;
           situacion?: string;
           tipo?: string;
           tipo_cambio?: number | null;
@@ -168,6 +174,13 @@ export type Database = {
             columns: ["emisor_id"];
             isOneToOne: false;
             referencedRelation: "emisores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comprobantes_referencia_id_fkey";
+            columns: ["referencia_id"];
+            isOneToOne: false;
+            referencedRelation: "comprobantes";
             referencedColumns: ["id"];
           },
         ];
@@ -295,6 +308,42 @@ export type Database = {
           usuario_id?: string;
         };
         Relationships: [];
+      };
+      eventos_comprobante: {
+        Row: {
+          comprobante_id: string;
+          creado_en: string;
+          detalle: string | null;
+          id: number;
+          resultado: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comprobante_id: string;
+          creado_en?: string;
+          detalle?: string | null;
+          id?: never;
+          resultado: string;
+          tipo: string;
+        };
+        Update: {
+          comprobante_id?: string;
+          creado_en?: string;
+          detalle?: string | null;
+          id?: never;
+          resultado?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "eventos_comprobante_comprobante_id_fkey";
+            columns: ["comprobante_id"];
+            isOneToOne: false;
+            referencedRelation: "comprobantes";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       lineas_comprobante: {
         Row: {
@@ -472,6 +521,7 @@ export type Database = {
           id: string;
           intentos: number;
           max_intentos: number;
+          paso: number;
           proximo_intento: string;
           tipo: string;
           tomado_hasta: string | null;
@@ -485,6 +535,7 @@ export type Database = {
           id?: string;
           intentos?: number;
           max_intentos?: number;
+          paso?: number;
           proximo_intento?: string;
           tipo: string;
           tomado_hasta?: string | null;
@@ -497,6 +548,7 @@ export type Database = {
           id?: string;
           intentos?: number;
           max_intentos?: number;
+          paso?: number;
           proximo_intento?: string;
           tipo?: string;
           tomado_hasta?: string | null;
@@ -518,7 +570,15 @@ export type Database = {
     };
     Functions: {
       cerrar_trabajo: {
-        Args: { p_id: string; p_intento: number };
+        Args: {
+          p_espera_segundos?: number;
+          p_estado?: string;
+          p_id: string;
+          p_intento: number;
+          p_mensaje?: string;
+          p_paso?: number;
+          p_siguiente?: string;
+        };
         Returns: boolean;
       };
       emisor_actual: { Args: Record<PropertyKey, never>; Returns: string };
@@ -555,12 +615,14 @@ export type Database = {
           estado: string;
           fecha_emision: string | null;
           id: string;
+          mensaje: string | null;
           moneda: string;
           receptor_correo: string | null;
           receptor_nombre: string | null;
           receptor_numero_identificacion: string | null;
           receptor_otras_senas: string | null;
           receptor_tipo_identificacion: string | null;
+          referencia_id: string | null;
           situacion: string;
           tipo: string;
           tipo_cambio: number | null;
@@ -577,6 +639,64 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      emitir_nota_de_credito: {
+        Args: {
+          p_codigo_seguridad: string;
+          p_emisor_id: string;
+          p_factura_id: string;
+          p_fecha_emision: string;
+        };
+        Returns: {
+          ambiente: string | null;
+          clave: string | null;
+          cliente_id: string;
+          codigo_seguridad: string | null;
+          consecutivo: string | null;
+          creado_en: string;
+          emisor_actividad_economica: string | null;
+          emisor_codigo_postal: string | null;
+          emisor_correo: string | null;
+          emisor_id: string;
+          emisor_nombre: string | null;
+          emisor_numero_identificacion: string | null;
+          emisor_otras_senas: string | null;
+          emisor_tipo_identificacion: string | null;
+          estado: string;
+          fecha_emision: string | null;
+          id: string;
+          mensaje: string | null;
+          moneda: string;
+          receptor_correo: string | null;
+          receptor_nombre: string | null;
+          receptor_numero_identificacion: string | null;
+          receptor_otras_senas: string | null;
+          receptor_tipo_identificacion: string | null;
+          referencia_id: string | null;
+          situacion: string;
+          tipo: string;
+          tipo_cambio: number | null;
+          total_comprobante: number | null;
+          total_exento: number | null;
+          total_impuesto: number | null;
+          total_serv_exentos: number | null;
+          total_venta: number | null;
+          total_venta_neta: number | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "comprobantes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      guardar_borrador: {
+        Args: {
+          p_cliente_id: string;
+          p_comprobante_id?: string;
+          p_lineas: Json;
+        };
+        Returns: string;
       };
       llamar_al_procesador: {
         Args: Record<PropertyKey, never>;
@@ -600,6 +720,7 @@ export type Database = {
           id: string;
           intentos: number;
           max_intentos: number;
+          paso: number;
           proximo_intento: string;
           tipo: string;
           tomado_hasta: string | null;

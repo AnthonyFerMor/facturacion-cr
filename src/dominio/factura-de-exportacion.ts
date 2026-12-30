@@ -2,7 +2,7 @@
 // fórmulas del Anexo 4.4. Los campos se llaman como en el XML. Todas las líneas son
 // servicios con tarifa exenta y sin descuento (decisiones 0013 y 0016).
 
-import { type Monto, multiplicar, sumar } from "./montos";
+import { desdeTexto, type Monto, multiplicar, sumar } from "./montos";
 
 // En la nota 8 del Anexo, el 01 es el impuesto al valor agregado.
 export const IVA = "01";
@@ -12,6 +12,11 @@ export const TARIFA_EXENTA = "10";
 
 /** El código de tarifa que la app propone en una línea nueva. */
 export const TARIFA_PROPUESTA = TARIFA_EXENTA;
+
+/** Las tarifas que la persona puede elegir, con el nombre de la nota 8.1 (decisión 0016). */
+export const TARIFAS = [
+  { codigo: TARIFA_EXENTA, nombre: "Tarifa Exenta" },
+] as const;
 
 // Toda factura sale de contado y por transferencia (decisión 0020). En la nota 5 del
 // Anexo, el 01 es «Contado». En la nota 6, el 04 es «Transferencia – depósito bancario».
@@ -29,7 +34,7 @@ const CERO = 0n as Monto;
 // los dos últimos dígitos tienen que ser cero.
 const CIENMILESIMAS_POR_MILESIMA = 100n;
 
-const MAXIMO_DE_LINEAS = 1000;
+export const MAXIMO_DE_LINEAS = 1000;
 
 export type LineaCalculada = {
   montoTotal: Monto;
@@ -91,6 +96,30 @@ export function calcularLinea(datos: {
       montoTotalLinea: producto.monto,
     },
   };
+}
+
+/** Una línea como sale del formulario o de la base: los números, en texto con punto. */
+export type LineaEnTexto = {
+  cantidad: string;
+  precio_unitario: string;
+  codigo_tarifa: string;
+};
+
+/** Los montos de una línea que todavía está en texto. */
+export function calcularLineaEnTexto(datos: LineaEnTexto): ResultadoLinea {
+  const cantidad = desdeTexto(datos.cantidad);
+  if (!cantidad.ok) {
+    return { ok: false, motivo: "cantidad-invalida" };
+  }
+  const precio = desdeTexto(datos.precio_unitario);
+  if (!precio.ok) {
+    return { ok: false, motivo: "precio-invalido" };
+  }
+  return calcularLinea({
+    cantidad: cantidad.monto,
+    precioUnitario: precio.monto,
+    codigoTarifa: datos.codigo_tarifa,
+  });
 }
 
 export type ResumenCalculado = {
@@ -158,4 +187,26 @@ export function calcularResumen(
       totalComprobante: total,
     },
   };
+}
+
+export type ResultadoFactura =
+  | { ok: true; lineas: LineaCalculada[]; resumen: ResumenCalculado }
+  | Extract<ResultadoLinea | ResultadoResumen, { ok: false }>;
+
+/** Los montos de una factura entera. Si una línea no se puede calcular, la factura tampoco. */
+export function calcularFactura(
+  lineas: readonly LineaEnTexto[],
+): ResultadoFactura {
+  const calculadas: LineaCalculada[] = [];
+  for (const datos of lineas) {
+    const calculo = calcularLineaEnTexto(datos);
+    if (!calculo.ok) {
+      return calculo;
+    }
+    calculadas.push(calculo.linea);
+  }
+  const total = calcularResumen(calculadas);
+  return total.ok
+    ? { ok: true, lineas: calculadas, resumen: total.resumen }
+    : total;
 }

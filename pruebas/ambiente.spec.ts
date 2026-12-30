@@ -37,7 +37,9 @@ test("el emisor empieza en simulado, pasa a pruebas y sigue ahí al recargar", a
     await expect(pagina.getByText("Emisor guardado")).toBeVisible();
 
     await pagina.goto("/credenciales");
-    await expect(pagina.getByText("Modo simulado")).toBeVisible();
+    await expect(
+      pagina.getByText("Modo simulado", { exact: true }),
+    ).toBeVisible();
     await revisarAxe(pagina);
   });
 

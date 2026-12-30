@@ -1,8 +1,5 @@
 import { secretoDeTrabajos } from "@/servidor/entorno";
-import { crearClienteDeServicio } from "@/servidor/supabase/servicio";
-import { crearCola } from "@/servidor/trabajos/cola";
-import { EJECUTORES } from "@/servidor/trabajos/ejecutores";
-import { procesarTrabajos } from "@/servidor/trabajos/procesador";
+import { procesarCola } from "@/servidor/trabajos/procesar-cola";
 import { secretoValido } from "@/servidor/trabajos/secreto";
 
 /**
@@ -16,7 +13,5 @@ export async function POST(solicitud: Request) {
     return new Response(null, { status: 401 });
   }
 
-  const cola = crearCola(crearClienteDeServicio());
-  const resumen = await procesarTrabajos(cola, EJECUTORES);
-  return Response.json(resumen);
+  return Response.json(await procesarCola());
 }
