@@ -15,6 +15,7 @@ Fuentes del diseño. Primera revisión: 6 de noviembre de 2026. Segunda revisió
 - [Guía del IdP](https://atv.hacienda.go.cr/ATV/ComprobanteElectronico/docs/esquemas/2024/v4.4/Guia_IdP.pdf). De 2018. Es la única fuente oficial del realm y del cliente del ambiente de pruebas.
 - [Presentación «Comprobantes electrónicos y versión 4.4»](https://www.hacienda.go.cr/docs/ComprobantesElectronicos-GeneralidadesyVersion4.4.marzo2025.pdf). Marzo de 2025.
 - [Preguntas y respuestas de TRIBU-CR](https://www.hacienda.go.cr/docs/dPreguntasYRespuestasDeTRIBU-CR.pdf). Sin fecha visible.
+- [Ley del Impuesto sobre el Valor Agregado](https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=32526&param2=&param3=1&param4=). El texto vigente, en el sistema de leyes de la Procuraduría. Leída el 29/12/2026. Exenciones (artículo 8), con los servicios que se usan fuera del país en el inciso 1. Es la norma que enlaza la pantalla de la factura.
 
 ## APIs y SDK
 

@@ -629,6 +629,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      guardar_borrador: {
+        Args: {
+          p_cliente_id: string;
+          p_comprobante_id?: string;
+          p_lineas: Json;
+        };
+        Returns: string;
+      };
       llamar_al_procesador: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;

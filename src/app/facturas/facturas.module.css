@@ -1,0 +1,337 @@
+.texto {
+  color: var(--texto-2);
+}
+
+.nota {
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-3);
+}
+
+.etiqueta {
+  font: 500 var(--letra-etiqueta) var(--sans);
+}
+
+/* ---------- El formulario ---------- */
+
+/* El cliente elegido, con el mismo sello de la lista de clientes. */
+.elegido {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e3) var(--e4);
+  border-radius: var(--radio-control);
+  background: var(--fondo);
+  overflow-wrap: anywhere;
+}
+
+.sello {
+  --sello-trazo: 18;
+
+  width: 40px;
+}
+
+.nombre {
+  font-weight: 500;
+}
+
+.dato {
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-2);
+}
+
+/* El servicio en su renglón, y debajo la cantidad, el precio y el total. */
+.linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(128px, auto);
+  align-items: start;
+  gap: var(--e4);
+  min-width: 0;
+}
+
+.linea + .linea {
+  padding-top: var(--e5);
+  border-top: 1px solid var(--linea);
+}
+
+.cabezaDeLinea,
+.servicio {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.cabezaDeLinea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+  min-height: 24px;
+}
+
+.quitar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-papel);
+  background: none;
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-2);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .quitar:hover {
+    color: var(--texto);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.totalDeLinea {
+  display: grid;
+  justify-items: end;
+  gap: var(--e1);
+}
+
+/* A la altura del texto de los dos campos de al lado. */
+.cifra {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.norma {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  color: var(--texto);
+  text-decoration-color: var(--linea-fuerte);
+  text-underline-offset: 3px;
+}
+
+.cuentas {
+  display: grid;
+  gap: var(--e2);
+  margin: 0;
+}
+
+.cuenta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--e4);
+}
+
+.cuenta dt {
+  color: var(--texto-2);
+}
+
+.cuenta dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La raya firme sobre el total, como en un libro de cuentas. */
+.total {
+  min-height: calc(28px + var(--e3));
+  padding-top: var(--e3);
+  border-top: 1px solid var(--texto);
+}
+
+.total dt {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.total dd {
+  font: 600 var(--letra-cifra) var(--sans);
+  font-stretch: var(--ancho-titulo);
+}
+
+.equivalente {
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.equivalente + .nota,
+.cuentas + .nota {
+  margin-top: var(--e3);
+}
+
+.guardado {
+  color: var(--ok-tinta);
+}
+
+/* ---------- Borrar un borrador ---------- */
+
+.dialogo {
+  width: min(440px, calc(100vw - 2 * var(--e4)));
+  padding: var(--e6);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--hoja);
+  box-shadow: var(--sombra-papel);
+  color: var(--texto);
+}
+
+.dialogo::backdrop {
+  background: rgba(11, 35, 26, 0.4);
+}
+
+.dialogo[open] {
+  display: grid;
+  gap: var(--e4);
+}
+
+.tituloDeTarjeta {
+  font: 600 var(--letra-seccion) var(--sans);
+  font-stretch: var(--ancho-titulo);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+}
+
+/* ---------- La vista previa y la factura emitida ---------- */
+
+.pantalla {
+  display: grid;
+  gap: var(--e8);
+  width: 100%;
+}
+
+/* El papel es lo que hay que mirar: va primero, y al lado lo que se va a emitir. */
+.revision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  align-items: start;
+  gap: var(--e8);
+}
+
+.lateral {
+  position: sticky;
+  top: var(--e12);
+  display: grid;
+  gap: var(--e4);
+  min-width: 0;
+}
+
+.tarjeta {
+  display: grid;
+  gap: var(--e5);
+  min-width: 0;
+  padding: var(--e6);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--hoja);
+  box-shadow: var(--sombra-hoja);
+}
+
+.datos {
+  display: grid;
+  gap: var(--e3);
+  margin: 0;
+}
+
+.fila {
+  padding-bottom: var(--e3);
+  border-bottom: 1px solid var(--linea);
+}
+
+.fila dt {
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-3);
+}
+
+.fila dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.fila .monto {
+  font: 600 var(--letra-cifra) var(--sans);
+  font-stretch: var(--ancho-titulo);
+}
+
+.acciones {
+  display: grid;
+  gap: var(--e3);
+}
+
+.emitida {
+  display: grid;
+  gap: var(--e4);
+  min-width: 0;
+}
+
+.copiar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3);
+}
+
+/* Corregir el tipo de cambio es raro: queda cerrado hasta que se pide. */
+.corregir summary {
+  width: fit-content;
+  font: 500 var(--letra-etiqueta) var(--sans);
+  cursor: pointer;
+}
+
+.corregir form {
+  margin-top: var(--e4);
+}
+
+@media (max-width: 1180px) {
+  .revision {
+    grid-template-columns: minmax(0, var(--ancho-formulario));
+  }
+
+  .lateral {
+    position: static;
+  }
+}
+
+@media (pointer: coarse) {
+  .quitar {
+    min-height: 44px;
+  }
+
+  .cifra {
+    min-height: var(--alto-control-ancho);
+  }
+}
+
+/* En un teléfono los dos campos quedan lado a lado y el total, en su propio renglón. */
+@media (max-width: 640px) {
+  .linea {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .totalDeLinea {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    justify-items: start;
+  }
+
+  .cifra {
+    min-height: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tarjeta {
+    padding: var(--e4);
+  }
+}

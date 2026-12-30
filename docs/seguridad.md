@@ -13,7 +13,7 @@ Qué protege la app, de quién, con qué medida y qué riesgo queda. Vale para l
 
 | Amenaza | Medida |
 | --- | --- |
-| Un usuario, o un visitante de la demo, intenta leer o usar datos de otro emisor. | RLS en todas las tablas, con una prueba pgTAP por tabla. La tabla de credenciales no tiene políticas para usuarios. El servidor comprueba que el usuario es dueño del emisor antes de usar la service role. Los archivos se bajan con URLs firmadas que se generan después de esa comprobación. |
+| Un usuario, o un visitante de la demo, intenta leer o usar datos de otro emisor. | RLS en todas las tablas, con una prueba pgTAP por tabla. La tabla de credenciales no tiene políticas para usuarios. El servidor comprueba que el usuario es dueño del emisor antes de usar la service role. Los archivos se bajan con URLs firmadas que se generan después de esa comprobación; mientras no estén, el XML sale por una ruta que hace la misma. |
 | Se filtra la base: un respaldo, una consulta mal hecha o un acceso al panel. | Las credenciales están cifradas con AES-256-GCM y la llave maestra no está en la base ([decisión 0005](decisiones/0005-credenciales-cifradas.md)). |
 | Alguien que puede escribir en la base copia las credenciales cifradas de un emisor a la fila de otro, para firmar con una llave ajena. | Cada cifrado está ligado a su emisor, su ambiente y su campo. Descifrarlo en otra fila falla. |
 | Un secreto termina en un log o en un mensaje de error. | Los logs pasan por una función que oculta secretos, con pruebas. No se registran cuerpos de solicitudes ni encabezados. |

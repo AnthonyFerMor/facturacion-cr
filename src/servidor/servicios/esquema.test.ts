@@ -85,6 +85,10 @@ describe("precio de un servicio", () => {
     ["45", 45],
     ["45,5", 45.5],
     ["45.50", 45.5],
+    // La pantalla avisa que se puede leer como 45 125 o 1 200, y lo deja guardar así.
+    ["45,125", 45.125],
+    ["1,200", 1.2],
+    ["1200", 1200],
     ["0,00001", 0.00001],
     ["9999999999,99999", 9999999999.99999],
   ])("lee «%s» como %s", (texto, numero) => {

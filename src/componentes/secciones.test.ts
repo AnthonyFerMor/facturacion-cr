@@ -6,12 +6,17 @@ import { seccionDe } from "./secciones";
 // o de edición no marcara su sección, la barra diría que no está en ninguna.
 describe("seccionDe", () => {
   it("marca la sección de su propia lista", () => {
+    expect(seccionDe("/facturas")).toBe("/facturas");
     expect(seccionDe("/clientes")).toBe("/clientes");
     expect(seccionDe("/servicios")).toBe("/servicios");
     expect(seccionDe("/emisor")).toBe("/emisor");
   });
 
   it("marca la sección también en el alta y en la edición", () => {
+    expect(seccionDe("/facturas/nueva")).toBe("/facturas");
+    expect(
+      seccionDe("/facturas/3f1c2a9e-0d4b-4c8e-9a51-6b7d2e0f8c13/editar"),
+    ).toBe("/facturas");
     expect(seccionDe("/clientes/nuevo")).toBe("/clientes");
     expect(seccionDe("/servicios/3f1c2a9e-0d4b-4c8e-9a51-6b7d2e0f8c13")).toBe(
       "/servicios",

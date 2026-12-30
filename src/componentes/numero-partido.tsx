@@ -1,7 +1,8 @@
 import estilos from "./numero-partido.module.css";
 
 export type Parte = {
-  digitos: string;
+  /** Sin dígitos todavía, queda un renglón en blanco. */
+  digitos?: string;
   nombre: string;
   /** La parte que dice qué tipo de comprobante es va en tinta. */
   destacada?: boolean;
@@ -29,7 +30,9 @@ export function NumeroPartido({
             data-destacada={parte.destacada || undefined}
           >
             <dt className={estilos.nombre}>{parte.nombre}</dt>
-            <dd className={estilos.digitos}>{parte.digitos}</dd>
+            <dd className={estilos.digitos}>
+              {parte.digitos ?? <span className={estilos.falta} />}
+            </dd>
           </div>
         ))}
       </dl>

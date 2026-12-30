@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import {
   afterAll,
   afterEach,
@@ -23,6 +24,8 @@ vi.mock("@/servidor/supabase/cliente", () => ({
   clienteConSesion: dobles.clienteConSesion,
 }));
 vi.mock("./tipo-de-cambio", () => ({ guardarManual: dobles.guardarManual }));
+// Fuera de una solicitud de Next, revalidatePath falla.
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const registro = vi.spyOn(console, "error").mockImplementation(() => {});
 const supabase = { de: "la sesión" };
@@ -59,6 +62,8 @@ describe("guardarTipoDeCambioManual", () => {
       "2026-12-12",
       venta.ok && venta.monto,
     );
+    // Sin esto, la vista previa de una factura seguiría pidiéndolo.
+    expect(revalidatePath).toHaveBeenCalledWith("/facturas", "layout");
   });
 
   it.each(["0", "-508,25", ""])("con «%s» no guarda nada", async (venta) => {

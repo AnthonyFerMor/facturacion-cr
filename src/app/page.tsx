@@ -12,10 +12,11 @@ import { Plancha } from "@/componentes/plancha";
 import { SELLO_DE_LA_APP } from "@/componentes/roseta";
 import { Vacio } from "@/componentes/vacio";
 import { PRIMER_NUMERO, TIPO_EXPORTACION } from "@/dominio/clave";
-import { tipoDeIdentificacion } from "@/dominio/identificacion";
+import { sinDireccion } from "@/servidor/emisor/esquema";
 import { codigoDeLectura, registrarError } from "@/servidor/registro";
 import { crearClienteSupabase } from "@/servidor/supabase/cliente";
 
+import { datosDelEmisor, emisorDelPapel } from "./facturas/papel";
 import estilos from "./inicio.module.css";
 
 export default function Inicio() {
@@ -43,7 +44,7 @@ async function Archivo() {
     supabase
       .from("emisores")
       .select(
-        "nombre, tipo_identificacion, numero_identificacion, correo, actividad_economica, sucursal, terminal",
+        "nombre, tipo_identificacion, numero_identificacion, correo, codigo_postal, otras_senas, actividad_economica, sucursal, terminal",
       )
       .maybeSingle(),
     supabase.from("clientes").select("id", { count: "exact", head: true }),
@@ -108,10 +109,12 @@ async function Archivo() {
               nombre="Datos del emisor"
               nota="Salen en el encabezado"
             >
-              {emisor ? (
-                <Estado tono="ok">Guardados</Estado>
-              ) : (
+              {!emisor ? (
                 <Estado tono="neutro">Sin guardar</Estado>
+              ) : sinDireccion(emisor) ? (
+                <Estado tono="espera">Falta la dirección</Estado>
+              ) : (
+                <Estado tono="ok">Guardados</Estado>
               )}
             </Fila>
             <Fila
@@ -145,20 +148,12 @@ async function Archivo() {
           semilla={emisor?.numero_identificacion ?? SELLO_DE_LA_APP}
           pie={
             emisor
-              ? "Así empieza cada factura suya. El sello sale de los dígitos de su identificación. La pantalla para emitir todavía está en desarrollo."
+              ? "Así empieza cada factura suya. El sello sale de los dígitos de su identificación."
               : "El papel de la factura. Se llena con los datos del emisor."
           }
         >
           <Factura
-            emisor={
-              emisor
-                ? {
-                    nombre: emisor.nombre,
-                    datos: datosDelEmisor(emisor),
-                    identificacion: emisor.numero_identificacion,
-                  }
-                : undefined
-            }
+            emisor={emisor ? emisorDelPapel(emisor) : undefined}
             numero={
               emisor
                 ? [
@@ -178,21 +173,6 @@ async function Archivo() {
       </div>
     </div>
   );
-}
-
-/** Lo que va debajo del nombre, en el título y en la factura. */
-function datosDelEmisor(emisor: {
-  tipo_identificacion: string;
-  numero_identificacion: string;
-  actividad_economica: string;
-  correo: string;
-}) {
-  const tipo = tipoDeIdentificacion(emisor.tipo_identificacion);
-  return [
-    `${tipo?.nombre ?? "Identificación"} ${emisor.numero_identificacion}`,
-    `Actividad ${emisor.actividad_economica}`,
-    emisor.correo,
-  ];
 }
 
 /** Un renglón del índice: lleva a su pantalla y a la derecha dice en qué está. */

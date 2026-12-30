@@ -44,6 +44,8 @@ scripts/        npm run setup (levanta Supabase local y escribe .env.local) y np
 
 El cliente de Supabase habla con Postgres por HTTP y no puede abrir una transacción y correr varias sentencias dentro. Por eso cada operación que tiene que ser atómica es una función de Postgres que el servidor llama por RPC: `emitir_comprobante`, `tomar_trabajos` y las que cierran o reprograman un trabajo. `cerrar_trabajo` guarda también lo que dejó el trabajo: el estado nuevo del comprobante y el paso que sigue. Lo que vale para cualquiera que mueva un comprobante está en triggers: al entrar en `en_cola` se crea su trabajo `enviar`, cada cambio queda en la bitácora, y si un trabajo agota sus intentos el comprobante pasa a `error` ([decisión 0021](decisiones/0021-un-trabajo-por-paso.md)). Los cálculos (montos, clave, fechas) se hacen en TypeScript, en `dominio/`; las funciones de la base solo guardan y cambian estados.
 
+Guardar un borrador también es una sola operación: `guardar_borrador` escribe el cliente y reemplaza todas las líneas. Corre con la sesión de la persona, así que le valen las políticas RLS ([decisión 0022](decisiones/0022-emitir-desde-la-vista-previa.md)).
+
 ## Flujo de una factura
 
 Estados: `borrador`, `en_cola`, `enviado`, `aceptado`, `rechazado` y `error`. Las transiciones permitidas están en `dominio/estados` y la base las vuelve a comprobar. `aceptado` y `rechazado` son finales, y de `error` solo se vuelve a `en_cola`.
@@ -76,7 +78,7 @@ Si un trabajo agota sus reintentos, el comprobante pasa a `error` con el detalle
 
 Los montos se guardan como `numeric(18,5)`, igual que en el Anexo: 13 enteros y 5 decimales. En el código pasan por el módulo de montos ([decisión 0003](decisiones/0003-montos-con-aritmetica-decimal.md)).
 
-Los archivos van a `comprobantes`, un bucket privado de Supabase Storage que crea una migración, en `emisor/ambiente/año/mes/`, con los nombres que fija la nota 3 del Anexo: `clave.xml`, `clave_respuesta.xml` y `clave.pdf`. La ruta no se guarda: sale de los datos del comprobante. El bucket no tiene políticas, así que una sesión no llega a ningún archivo. Se conservan cinco años (artículo 22 del reglamento) y se descargan con URLs firmadas de corta duración. El ZIP del mes se arma al pedirlo y se transmite por partes, porque una función de Vercel no puede responder más de 4,5 MB de una vez.
+Los archivos van a `comprobantes`, un bucket privado de Supabase Storage que crea una migración, en `emisor/ambiente/año/mes/`, con los nombres que fija la nota 3 del Anexo: `clave.xml`, `clave_respuesta.xml` y `clave.pdf`. La ruta no se guarda: sale de los datos del comprobante. El bucket no tiene políticas, así que una sesión no llega a ningún archivo. Se conservan cinco años (artículo 22 del reglamento) y se descargan con URLs firmadas de corta duración. Mientras esas URLs no estén, el XML se baja por una ruta de la app que antes comprueba de quién es la factura. El ZIP del mes se arma al pedirlo y se transmite por partes, porque una función de Vercel no puede responder más de 4,5 MB de una vez.
 
 ## Fechas
 

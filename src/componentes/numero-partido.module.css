@@ -11,7 +11,8 @@
 .partes {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--e1) var(--e3);
+  /* La clave ocupa más de un renglón. */
+  gap: var(--e3);
   margin: 0;
 }
 
@@ -27,6 +28,16 @@
   font: 400 var(--letra-numero) var(--mono);
 }
 
+/* El lugar de los 10 dígitos del número. */
+.falta {
+  display: inline-block;
+  width: 10ch;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--elevado);
+  vertical-align: middle;
+}
+
 .nombre {
   grid-row: 2;
   font: 400 var(--letra-parte) var(--sans);
@@ -40,7 +51,7 @@
 
 @media (max-width: 640px) {
   .partes {
-    gap: var(--e1) var(--e2);
+    gap: var(--e3) var(--e2);
   }
 
   .digitos {

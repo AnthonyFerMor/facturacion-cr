@@ -25,7 +25,7 @@ export function Factura({
   numero?: Parte[];
   cliente?: { nombre: string; datos: string[] };
   lineas?: LineaDeFactura[];
-  totales?: { total: string; detalle: string };
+  totales?: { total: string; detalle?: ReactNode };
 }) {
   return (
     <div className={estilos.papel}>
@@ -83,7 +83,9 @@ export function Factura({
       {totales ? (
         <div className={estilos.totales}>
           <p className={estilos.total}>{totales.total}</p>
-          <p className={estilos.dato}>{totales.detalle}</p>
+          {totales.detalle ? (
+            <p className={estilos.dato}>{totales.detalle}</p>
+          ) : null}
         </div>
       ) : null}
     </div>
