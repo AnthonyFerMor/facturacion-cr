@@ -18,7 +18,7 @@ Emitir gasta un número y no tiene vuelta atrás: después la base rechaza cualq
 - Antes de reservar el número, el servidor comprueba los datos del emisor, con su dirección, y que haya una llave sin vencer para su ambiente. Lo que falta se dice con el enlace a la pantalla donde se completa.
 - `guardar_borrador` guarda el cliente y reemplaza todas las líneas en una transacción, con la sesión de la persona.
 - Cada línea sale de un servicio en dólares y se queda con su copia del código CAByS, el detalle y la unidad. La cantidad y el precio se escriben en la factura. La tarifa se elige una vez y vale para todas las líneas.
-- Mientras no exista el trabajo `enviar`, la acción de emitir firma apenas emite. Si la firma falla, la factura sigue emitida y su pantalla ofrece firmarla de nuevo.
+- La acción de emitir no firma: lo hace el trabajo `enviar`, que sale apenas termina la respuesta. Si la firma falla, la factura sigue emitida y su pantalla ofrece firmarla.
 - El XML se descarga por una ruta que comprueba la sesión y de quién es la factura.
 
 ## Alternativas descartadas
@@ -33,6 +33,6 @@ Emitir gasta un número y no tiene vuelta atrás: después la base rechaza cualq
 
 Cambiar el detalle de una línea pide editar el servicio o crear otro.
 
-Cuando el trabajo `enviar` se encargue de firmar, la acción de emitir deja de hacerlo. La pantalla ya muestra una factura emitida que todavía no tiene clave y se actualiza sola hasta que aparece.
+Justo después de emitir, la factura todavía no tiene clave. La pantalla la muestra igual y se actualiza sola hasta que aparece.
 
 El tipo de cambio de la vista previa vale hasta la medianoche. Una factura que se revisó antes y se emite después pide revisarla otra vez.

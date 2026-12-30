@@ -212,9 +212,9 @@ async function emitirEnLaBase(
 }
 
 /**
- * Emite un borrador del emisor de la sesión y lo firma. Todo sale de lo guardado: de la
- * pantalla solo llegan el `id` y la huella de lo que mostró. Emitir uno ya emitido no
- * hace nada.
+ * Emite un borrador del emisor de la sesión. Todo sale de lo guardado: de la pantalla solo
+ * llegan el `id` y la huella de lo que mostró. Emitir uno ya emitido no hace nada. Lo firma
+ * y lo envía el trabajo `enviar`, que la base crea al emitirlo.
  */
 export async function emitirBorrador(
   supabase: Cliente,
@@ -273,8 +273,6 @@ export async function emitirBorrador(
     return { ok: false, motivo: "falla" };
   }
 
-  // Ya está emitida: si la firma falla, su pantalla ofrece firmarla de nuevo.
-  await firmarEmitida(id);
   return { ok: true };
 }
 

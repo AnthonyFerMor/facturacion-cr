@@ -1,8 +1,8 @@
-// Lo que comparten las pruebas de integración que emiten: una persona con su emisor y su
-// cliente, y la emisión de un borrador con los montos que calcula el dominio.
+// Lo que comparten las pruebas que emiten: una persona con su emisor y su cliente, y la
+// emisión de un borrador con los montos que calcula el dominio. Lo usan las de integración,
+// con Vitest, y un recorrido de Playwright, así que no importa nada de ninguno de los dos.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { expect } from "vitest";
 
 import {
   calcularLinea,
@@ -128,7 +128,9 @@ export async function crearBorradores(
       precio_unitario: Number(PRECIO),
     })),
   );
-  expect(error).toBeNull();
+  if (error) {
+    throw new Error(error.message);
+  }
   return borradores.map(({ id }) => id);
 }
 

@@ -21,6 +21,7 @@ const dobles = vi.hoisted(() => ({
   emitirBorrador: vi.fn(),
   firmarEmitida: vi.fn(),
   leerFactura: vi.fn(),
+  procesarAlTerminar: vi.fn(),
 }));
 
 vi.mock("@/servidor/supabase/cliente", () => ({
@@ -31,6 +32,9 @@ vi.mock("./emision", () => ({
   firmarEmitida: dobles.firmarEmitida,
 }));
 vi.mock("./factura", () => ({ leerFactura: dobles.leerFactura }));
+vi.mock("../trabajos/procesar-cola", () => ({
+  procesarAlTerminar: dobles.procesarAlTerminar,
+}));
 // Fuera de una solicitud de Next, revalidatePath falla.
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // redirect sigue cortando la acción con su error; el doble anota a dónde manda.
@@ -282,6 +286,8 @@ describe("emitir una factura", () => {
       "huella",
     );
     expect(revalidatePath).toHaveBeenCalledWith("/facturas", "layout");
+    // Sin esto, la factura espera sin firmar ni enviar al minuto siguiente de pg_cron.
+    expect(dobles.procesarAlTerminar).toHaveBeenCalledTimes(1);
   });
 
   // Lo que se arregla en otra pantalla lleva su enlace.
@@ -318,6 +324,7 @@ describe("emitir una factura", () => {
         "Algo cambió desde que abrió esta pantalla. Esta es la factura como saldría ahora: revísela y vuelva a emitir.",
     });
     expect(revalidatePath).toHaveBeenCalledWith("/facturas", "layout");
+    expect(dobles.procesarAlTerminar).not.toHaveBeenCalled();
   });
 
   it("con un id que no es un UUID no intenta emitir", async () => {

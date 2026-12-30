@@ -6,6 +6,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { esId } from "../formulario";
 import { registrarError } from "../registro";
 import { clienteConSesion } from "../supabase/cliente";
+import { procesarAlTerminar } from "../trabajos/procesar-cola";
 import {
   emitirBorrador,
   firmarEmitida,
@@ -213,6 +214,10 @@ export async function emitirFactura(
     return POR_QUE_NO_SE_EMITIO["no-existe"];
   }
   const emision = await emitirBorrador(supabase, id, huella);
+  if (emision.ok) {
+    // La firma y el envío son del trabajo `enviar`: sale apenas termina la respuesta.
+    procesarAlTerminar();
+  }
   // También cuando no se emitió: la pantalla tiene que mostrar lo que falta o lo que cambió.
   refrescar();
   return emision.ok ? {} : POR_QUE_NO_SE_EMITIO[emision.motivo];

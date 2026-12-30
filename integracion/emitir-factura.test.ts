@@ -144,7 +144,7 @@ it("sin una llave cargada no emite ni gasta un número", async () => {
   expect(await ultimoNumero()).toBe(0);
 });
 
-it("con la llave cargada emite los montos que calculó el servidor y deja el XML firmado", async () => {
+it("con la llave cargada emite los montos que calculó el servidor, y su XML sale firmado y válido", async () => {
   const llave = generarLlaveDePrueba({ pin: PIN });
   certificado = (await loadP12(llave, PIN)).certificatePem;
   dato({

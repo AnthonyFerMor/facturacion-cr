@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { esAmbiente } from "@/dominio/ambientes";
 import { type Contexto, descifrar } from "@/servidor/cifrado";
 import {
+  abrirLlave,
+  abrirUsuario,
   type CredencialesAbiertas,
   type EmisorPropio,
   guardarCifradas,
@@ -110,5 +112,26 @@ describe("credenciales guardadas", () => {
       ok: true,
       valor: Buffer.from("2222", "utf8"),
     });
+  });
+});
+
+// Lo que piden los trabajos: la llave para firmar y el usuario para enviar.
+describe("credenciales abiertas", () => {
+  it("cada una vuelve como se cargó", async () => {
+    const { usuario, contrasena, llave, pin } = credenciales("4821");
+    await guardarCifradas(emisor, {
+      ...credenciales("4821"),
+      llave,
+    });
+
+    expect(await abrirUsuario(emisor)).toEqual({ usuario, contrasena });
+    expect(await abrirLlave(emisor)).toEqual({ llave, pin });
+  });
+
+  // Las del modo simulado son inventadas: mandarlas a Hacienda sería un error.
+  it("las de un ambiente no sirven para el otro", async () => {
+    await guardarCifradas(emisor, credenciales("4821"));
+
+    expect(await abrirUsuario({ ...emisor, ambiente: "pruebas" })).toBeNull();
   });
 });

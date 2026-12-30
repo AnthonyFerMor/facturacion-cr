@@ -5,7 +5,7 @@ import { desdeTexto, type Monto } from "@/dominio/montos";
 import type { TipoDeCambio } from "@/dominio/tipo-de-cambio";
 
 import type { Database } from "../supabase/tipos";
-import { emitirBorrador, prepararEmision } from "./emision";
+import { emitirBorrador, firmarEmitida, prepararEmision } from "./emision";
 import type { BorradorGuardado, FacturaEmitida } from "./factura";
 
 // Emitir gasta un número y no tiene vuelta atrás. Todo lo que frena una emisión tiene que
@@ -245,7 +245,8 @@ describe("emitir un borrador", () => {
       { id: EMISOR, ambiente: "simulado" },
       AHORA,
     );
-    expect(dobles.obtenerXmlFirmado).toHaveBeenCalledExactlyOnceWith(ID);
+    // La firma es del trabajo `enviar`: acá haría esperar a la persona.
+    expect(dobles.obtenerXmlFirmado).not.toHaveBeenCalled();
   });
 
   // El segundo clic, u otra pestaña con la vista previa abierta.
@@ -375,8 +376,16 @@ describe("emitir un borrador", () => {
     });
     expect(registrados()).toHaveLength(1);
   });
+});
 
-  // El número ya se gastó: decir que no se emitió haría que la persona haga otra factura.
+// «Firmar ahora», para una factura emitida que el trabajo `enviar` no llegó a firmar.
+describe("firmar una factura emitida", () => {
+  it("la firma", async () => {
+    expect(await firmarEmitida(ID)).toEqual({ ok: true });
+    expect(dobles.obtenerXmlFirmado).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(registrados()).toEqual([]);
+  });
+
   it.each([
     [
       "contesta que no",
@@ -391,13 +400,11 @@ describe("emitir un borrador", () => {
       "falla",
     ],
   ])(
-    "si la firma %s, la factura queda emitida",
+    "si la firma %s, dice por qué y lo registra",
     async (_caso, firma, codigo) => {
       dobles.obtenerXmlFirmado.mockImplementation(async () => firma());
 
-      expect(await emitirBorrador(SESION, ID, await huellaDe())).toEqual({
-        ok: true,
-      });
+      expect(await firmarEmitida(ID)).toEqual({ ok: false, motivo: codigo });
       expect(registrados()).toEqual([
         {
           nivel: "error",

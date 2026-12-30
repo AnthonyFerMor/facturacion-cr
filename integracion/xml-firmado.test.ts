@@ -3,10 +3,8 @@ import { X509Certificate } from "node:crypto";
 import { loadP12, verifySignedDocumentXml } from "@dojocoding/hacienda-sdk";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
-import {
-  BUCKET_DE_COMPROBANTES,
-  obtenerXmlFirmado,
-} from "@/servidor/comprobantes/xml-firmado";
+import { BUCKET_DE_COMPROBANTES } from "@/servidor/comprobantes/archivos";
+import { obtenerXmlFirmado } from "@/servidor/comprobantes/xml-firmado";
 import { guardarCifradas } from "@/servidor/credenciales/cifradas";
 import { crearClienteDeServicio } from "@/servidor/supabase/servicio";
 
