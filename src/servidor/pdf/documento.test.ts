@@ -182,6 +182,20 @@ describe("el PDF del comprobante", () => {
       expect(derecha).toBeLessThan(columnaSiguiente!.derecha);
     }
   });
+
+  // La librería agregaba un guion si el renglón se cortaba ahí: «sistemas.-».
+  it("dos espacios seguidos no agregan un guion", async () => {
+    const detalle = "Consultoría en sistemas.  Octubre 2026";
+    const leidos = textos(
+      await leerPdf(
+        comprobanteEmitido([{ cantidad: "1", precio: "100", detalle }]),
+      ),
+    );
+
+    expect(leidos).toEqual(
+      expect.arrayContaining(["Consultoría en sistemas.", "Octubre 2026"]),
+    );
+  });
 });
 
 // La librería no avisa si a la fuente le falta una letra: escribe otra. Con «Ромашка ООО»
@@ -227,6 +241,9 @@ describe("las letras del PDF", () => {
     ["árabe", "شركة", "شركة"],
     ["griego", "Αθήνα ΕΠΕ", "ΑθήναΕΠ"],
     ["hawaiano", "Hawaiʻi LLC", "ʻ"],
+    // La fuente tiene la letra y la tilde, pero no juntas: la tilde salía sobre la letra
+    // siguiente. Leyendo el texto del PDF no se nota.
+    ["yoruba", "Fẹ́mi Adébọ̀wálé", "\u0301\u0300"],
   ])(
     "un texto en %s no se dibuja, esté donde esté, y dice qué letras faltan",
     async (_, texto, letras) => {

@@ -100,15 +100,16 @@ const LARGO_SIN_CORTAR = 20;
 // La librería corta con guion las palabras que no caben, con reglas del inglés. Acá pasan
 // enteras a la línea siguiente. Las muy largas, como un correo o una dirección web, se
 // cortan donde haga falta y sin guion: enteras se salen de su columna y tapan los montos.
+// Las enteras también van con `hyphen: null`: si no, con dos espacios detrás ganan un guion.
 Font.registerHyphenationCallback((palabra) =>
-  palabra.length <= LARGO_SIN_CORTAR
-    ? [palabra]
-    : Array.from(palabra, (letra) => ({ string: letra, hyphen: null })),
+  (palabra.length <= LARGO_SIN_CORTAR ? [palabra] : Array.from(palabra)).map(
+    (parte) => ({ string: parte, hyphen: null }),
+  ),
 );
 
 export type ResultadoDelPdf =
   | { ok: true; pdf: Buffer }
-  /** La fuente no tiene esas letras. Repetirlo da lo mismo. */
+  /** La fuente no tiene esas letras o tildes. Repetirlo da lo mismo. */
   | { ok: false; motivo: "faltan-letras"; letras: string[] };
 
 /**
@@ -126,7 +127,10 @@ export async function generarPdf(
   return { ok: true, pdf };
 }
 
-/** Las letras del comprobante que le faltan a alguno de los archivos de la fuente. */
+/**
+ * Las letras del comprobante que le faltan a alguno de los archivos de la fuente, y las tildes
+ * que la fuente no tiene unidas a su letra: la librería las corre sobre la letra siguiente.
+ */
 async function letrasQueFaltan(
   comprobante: ComprobanteParaPdf,
 ): Promise<string[]> {
@@ -135,22 +139,32 @@ async function letrasQueFaltan(
   );
   await Promise.all(archivos.map((archivo) => archivo.load()));
 
-  const letras = new Set(textoDe(comprobante));
+  const texto = textoDe(comprobante);
+  // NFC une la letra y su tilde en un solo código. La tilde que no puede unir queda suelta.
+  const unido = texto.normalize("NFC");
+  const tildesSueltas = new Set(unido.match(/\p{M}/gu));
+  const letras = new Set(texto + unido);
   // La librería no lo dibuja: baja de renglón.
   letras.delete("\n");
   return [...letras].filter((letra) => {
     const codigo = letra.codePointAt(0) as number;
-    return archivos.some(({ data }) => !data?.hasGlyphForCodePoint(codigo));
+    return (
+      tildesSueltas.has(letra) ||
+      archivos.some(({ data }) => !data?.hasGlyphForCodePoint(codigo))
+    );
   });
 }
 
-/** Los textos de un dato y de todo lo que lleva adentro, uno detrás de otro. */
+/**
+ * Los textos de un dato y de todo lo que lleva adentro, uno por renglón: así no se une el final
+ * de uno con el principio del que sigue.
+ */
 function textoDe(dato: unknown): string {
   return typeof dato === "string"
     ? dato
     : Object.values(dato ?? {})
         .map(textoDe)
-        .join("");
+        .join("\n");
 }
 
 function Comprobante(comprobante: ComprobanteParaPdf) {
