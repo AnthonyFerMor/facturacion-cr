@@ -9,8 +9,12 @@ import { Factura } from "@/componentes/factura";
 import forma from "@/componentes/formulario.module.css";
 import { Plancha } from "@/componentes/plancha";
 import { SELLO_DE_LA_APP } from "@/componentes/roseta";
+import { Seleccion } from "@/componentes/seleccion";
 import { useFormulario } from "@/componentes/use-formulario";
-import { EXTRANJERO_NO_DOMICILIADO } from "@/dominio/identificacion";
+import {
+  EXTRANJERO_NO_DOMICILIADO,
+  TIPOS_DEL_CLIENTE,
+} from "@/dominio/identificacion";
 import {
   guardarCliente,
   type EstadoDelCliente,
@@ -22,6 +26,11 @@ import {
 } from "@/servidor/clientes/esquema";
 
 const SIN_ENVIAR: EstadoDelCliente = {};
+
+const OPCIONES_DE_TIPO = TIPOS_DEL_CLIENTE.map((tipo) => ({
+  valor: tipo.codigo,
+  texto: tipo.nombre,
+}));
 
 // La misma revisión que hace el servidor, antes de enviar.
 function erroresDelFormulario(datos: FormData) {
@@ -50,6 +59,10 @@ export function FormularioCliente({
 
   const nombre = valores.nombre.trim();
   const identificacion = valores.numero_identificacion.trim();
+  const tipo = TIPOS_DEL_CLIENTE.find(
+    (opcion) => opcion.codigo === valores.tipo_identificacion,
+  );
+  const delExterior = tipo?.codigo === EXTRANJERO_NO_DOMICILIADO.codigo;
   const datos = [
     identificacion,
     valores.correo.trim(),
@@ -76,11 +89,25 @@ export function FormularioCliente({
               onChange={(evento) => cambiar("nombre", evento.target.value)}
               error={errorDe("nombre")}
             />
+            <Seleccion
+              name="tipo_identificacion"
+              etiqueta="Tipo de identificación"
+              opciones={OPCIONES_DE_TIPO}
+              value={valores.tipo_identificacion}
+              onChange={(evento) =>
+                cambiar("tipo_identificacion", evento.target.value)
+              }
+              error={errorDe("tipo_identificacion")}
+            />
             <Campo
               name="numero_identificacion"
               etiqueta="Identificación"
               autoComplete="off"
-              ayuda={`El número con que se identifica en su país: ${EXTRANJERO_NO_DOMICILIADO.formato}`}
+              ayuda={
+                delExterior
+                  ? `El número con que se identifica en su país: ${tipo.formato}`
+                  : tipo?.formato
+              }
               value={valores.numero_identificacion}
               onChange={(evento) =>
                 cambiar("numero_identificacion", evento.target.value)
@@ -101,7 +128,11 @@ export function FormularioCliente({
               name="otras_senas"
               etiqueta="Dirección"
               autoComplete="off"
-              ayuda="Opcional. La dirección en su país, como va a salir en la factura"
+              ayuda={
+                delExterior
+                  ? "Opcional. La dirección en su país, como va a salir en la factura"
+                  : "Opcional. La dirección del cliente"
+              }
               value={valores.otras_senas}
               onChange={(evento) => cambiar("otras_senas", evento.target.value)}
               error={errorDe("otras_senas")}
@@ -118,23 +149,26 @@ export function FormularioCliente({
           <Aviso>{estado.error}</Aviso>
         ) : null}
       </form>
-      <div className={forma.vista}>
-        <Plancha
-          semilla={identificacion || SELLO_DE_LA_APP}
-          pie="Así sale el cliente en la factura. Abajo se asoma su sello, el mismo de la lista."
-        >
-          <Factura
-            cliente={
-              nombre || datos.some(Boolean)
-                ? {
-                    nombre: nombre || "Nombre del cliente",
-                    datos: datos.filter(Boolean),
-                  }
-                : undefined
-            }
-          />
-        </Plancha>
-      </div>
+      {/* El papel es el de una exportación, que a un cliente local no se le hace. */}
+      {delExterior ? (
+        <div className={forma.vista}>
+          <Plancha
+            semilla={identificacion || SELLO_DE_LA_APP}
+            pie="Así sale el cliente en la factura. Abajo se asoma su sello, el mismo de la lista."
+          >
+            <Factura
+              cliente={
+                nombre || datos.some(Boolean)
+                  ? {
+                      nombre: nombre || "Nombre del cliente",
+                      datos: datos.filter(Boolean),
+                    }
+                  : undefined
+              }
+            />
+          </Plancha>
+        </div>
+      ) : null}
     </div>
   );
 }

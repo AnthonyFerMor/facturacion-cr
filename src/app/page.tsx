@@ -120,7 +120,7 @@ async function Archivo() {
             <Fila
               href="/clientes"
               icono="clientes"
-              nombre="Clientes del exterior"
+              nombre="Clientes"
               nota="Las personas y empresas a las que les factura"
             >
               <span className={estilos.cifra}>{clientes.count}</span>

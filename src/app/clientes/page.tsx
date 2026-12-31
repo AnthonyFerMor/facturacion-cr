@@ -20,7 +20,7 @@ export default function PaginaClientes() {
   return (
     <Pagina
       titulo="Clientes"
-      descripcion="Las personas y empresas del exterior a las que les factura"
+      descripcion="Las personas y empresas a las que les factura"
     >
       <Suspense
         fallback={<p className={estilos.texto}>Cargando los clientes…</p>}
@@ -59,8 +59,8 @@ async function ListaDeClientes() {
     return (
       <Vacio titulo="Todavía no hay clientes">
         <p>
-          Guarde acá a quien le factura fuera de Costa Rica. Sus datos salen en
-          cada factura que le emita.
+          Guarde acá a quien le factura. Sus datos salen en cada factura que le
+          emita.
         </p>
         <EnlaceBoton href="/clientes/nuevo" variante="principal">
           Nuevo cliente

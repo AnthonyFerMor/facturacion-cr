@@ -1,6 +1,7 @@
 // Tipos de identificación y el formato de su número, según la nota 4 del Anexo
-// de la versión 4.4. Un emisor tiene uno de los cuatro tipos locales; el cliente
-// de una factura de exportación es un «Extranjero No Domiciliado».
+// de la versión 4.4. Un emisor tiene uno de los cuatro tipos locales; un cliente
+// puede tener uno de esos o ser un «Extranjero No Domiciliado», que es el único a
+// quien se le hace una factura de exportación.
 
 export const TIPOS_DE_IDENTIFICACION = [
   {
@@ -66,3 +67,9 @@ export const EXTRANJERO_NO_DOMICILIADO = {
 export function identificacionDeExtranjeroValida(numero: string): boolean {
   return EXTRANJERO_NO_DOMICILIADO.patron.test(numero);
 }
+
+/** Los tipos que puede tener un cliente. El del exterior va primero: es el que se factura. */
+export const TIPOS_DEL_CLIENTE = [
+  EXTRANJERO_NO_DOMICILIADO,
+  ...TIPOS_DE_IDENTIFICACION,
+] as const;

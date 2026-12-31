@@ -5,6 +5,7 @@ import { Aviso } from "@/componentes/aviso";
 import { EnlaceBoton } from "@/componentes/boton";
 import { PorVisita } from "@/componentes/por-visita";
 import { Vacio } from "@/componentes/vacio";
+import { EXTRANJERO_NO_DOMICILIADO } from "@/dominio/identificacion";
 import { aTexto } from "@/dominio/montos";
 import type { ValoresDelBorrador } from "@/servidor/comprobantes/esquema";
 import { codigoDeLectura, registrarError } from "@/servidor/registro";
@@ -28,7 +29,11 @@ function consultar(supabase: Cliente) {
       .maybeSingle(),
     supabase
       .from("clientes")
-      .select("id, nombre, numero_identificacion, correo, otras_senas")
+      .select(
+        "id, nombre, tipo_identificacion, numero_identificacion, correo, otras_senas",
+      )
+      // La factura de exportación solo se le hace a un cliente del exterior.
+      .eq("tipo_identificacion", EXTRANJERO_NO_DOMICILIADO.codigo)
       .order("nombre"),
     // La factura de exportación va en dólares (decisión 0013).
     supabase

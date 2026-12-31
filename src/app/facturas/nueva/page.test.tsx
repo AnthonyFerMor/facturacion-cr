@@ -105,6 +105,8 @@ describe("pantalla de nueva factura", () => {
     await renderizar();
 
     expect(dobles.eq).toHaveBeenCalledWith("moneda", "USD");
+    // Una factura de exportación no se le puede hacer a un cliente local.
+    expect(dobles.eq).toHaveBeenCalledWith("tipo_identificacion", "05");
     expect(recibido()).toMatchObject({
       emisor: EMISOR,
       clientes: CLIENTES,

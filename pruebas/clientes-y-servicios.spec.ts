@@ -41,6 +41,8 @@ test("un cliente y un servicio se crean y se editan, y otra persona no los ve", 
     await tabHasta(pagina, nombre);
     await pagina.keyboard.type(CLIENTE);
     await pagina.keyboard.press("Tab");
+    // El tipo de identificación ya viene en el de un cliente del exterior.
+    await pagina.keyboard.press("Tab");
     await pagina.keyboard.type("GB000000099");
     await pagina.keyboard.press("Tab");
     await pagina.keyboard.type("cuentas@recorrido-ejemplo.test");

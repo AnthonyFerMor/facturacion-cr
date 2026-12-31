@@ -175,7 +175,7 @@ export function armarXml(comprobante: ComprobanteEmitido): ComprobanteArmado {
     receptor: {
       nombre: comprobante.receptor_nombre,
       identificacion: {
-        // La base solo admite el 05, «Extranjero No Domiciliado».
+        // Una exportación solo admite el 05, «Extranjero No Domiciliado»: la base lo exige.
         tipo: comprobante.receptor_tipo_identificacion as "05",
         numero: comprobante.receptor_numero_identificacion,
       },

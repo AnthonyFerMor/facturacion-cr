@@ -49,7 +49,9 @@ async function ClienteGuardado({
     status,
   } = await supabase
     .from("clientes")
-    .select("nombre, numero_identificacion, correo, otras_senas")
+    .select(
+      "nombre, tipo_identificacion, numero_identificacion, correo, otras_senas",
+    )
     .eq("id", id)
     .maybeSingle();
   if (error) {

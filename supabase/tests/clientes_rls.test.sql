@@ -1,7 +1,7 @@
 -- Un usuario solo llega a los clientes de su emisor. Si esto falla, un emisor
 -- podría leer la cartera de clientes de otro o cambiar a quién le factura.
 begin;
-select plan(13);
+select plan(18);
 
 -- Dos usuarios con emisor y uno sin emisor, con datos inventados.
 insert into auth.users (id, email) values
@@ -81,14 +81,32 @@ select results_eq(
 );
 set local role authenticated;
 
--- El receptor de una factura de exportación va con el tipo 05 y hasta 20 letras y números.
-select throws_ok(
+-- Un cliente local lleva su tipo, y el número tiene que tener la forma de ese tipo.
+select lives_ok(
   $$ insert into public.clientes (tipo_identificacion, numero_identificacion, nombre, correo)
-     values ('01', '100000042', 'Cliente local', 'local@ejemplo.test') $$,
+     values ('01', '100000042', 'Física', 'fisica@ejemplo.test'),
+       ('02', '3101000042', 'Jurídica', 'juridica@ejemplo.test'),
+       ('03', '10000000042', 'DIMEX de 11', 'dimex11@ejemplo.test'),
+       ('03', '100000000042', 'DIMEX de 12', 'dimex12@ejemplo.test'),
+       ('04', '1000000042', 'NITE', 'nite@ejemplo.test') $$,
+  'Se guardan clientes con los cuatro tipos locales'
+);
+
+select throws_ok(
+  format(
+    'insert into public.clientes (tipo_identificacion, numero_identificacion, nombre, correo)
+     values (%L, %L, ''Mal'', ''mal@ejemplo.test'')', tipo, numero),
   '23514',
   null,
-  'Un cliente no se guarda con un tipo de identificación local'
-);
+  format('No se guarda el tipo %s con el número %s', tipo, numero)
+)
+from (values
+  ('01', '010000042'),
+  ('02', '310100004'),
+  ('03', '1000000042'),
+  ('04', '100000042'),
+  ('06', '100000042')
+) as mal (tipo, numero);
 
 select lives_ok(
   $$ insert into public.clientes (numero_identificacion, nombre, correo)

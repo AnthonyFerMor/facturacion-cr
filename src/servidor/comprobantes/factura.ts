@@ -24,7 +24,9 @@ const COLUMNAS = `
     nombre, tipo_identificacion, numero_identificacion, correo, codigo_postal, otras_senas,
     actividad_economica, sucursal, terminal, ambiente
   ),
-  cliente:clientes(id, nombre, numero_identificacion, correo, otras_senas),
+  cliente:clientes(
+    id, nombre, tipo_identificacion, numero_identificacion, correo, otras_senas
+  ),
   lineas:lineas_comprobante(
     numero, codigo_cabys, detalle, unidad_medida, cantidad::text, precio_unitario::text,
     codigo_tarifa, monto_total_linea::text
