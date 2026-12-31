@@ -1,12 +1,18 @@
 import { z } from "zod";
 
-import { EXTRANJERO_NO_DOMICILIADO } from "@/dominio/identificacion";
+import {
+  EXTRANJERO_NO_DOMICILIADO,
+  identificacionDeExtranjeroValida,
+  TIPOS_DEL_CLIENTE,
+} from "@/dominio/identificacion";
 
+import { errorDelNumero } from "../emisor/esquema";
 import { erroresPorCampo, valoresDe } from "../formulario";
 
 /** Los campos del formulario de un cliente, con el nombre de su columna. */
 export const CAMPOS_DEL_CLIENTE = [
   "nombre",
+  "tipo_identificacion",
   "numero_identificacion",
   "correo",
   "otras_senas",
@@ -18,6 +24,7 @@ export type ErroresDelCliente = Partial<Record<CampoDelCliente, string>>;
 
 export const CLIENTE_NUEVO: ValoresDelCliente = {
   nombre: "",
+  tipo_identificacion: EXTRANJERO_NO_DOMICILIADO.codigo,
   numero_identificacion: "",
   correo: "",
   otras_senas: "",
@@ -31,13 +38,12 @@ const esquemaCliente = z.object({
     .string()
     .min(3, "Escriba el nombre, de 3 caracteres o más")
     .max(100, "El nombre admite hasta 100 caracteres"),
-  numero_identificacion: z
-    .string()
-    .min(1, "Escriba la identificación del cliente")
-    .regex(
-      EXTRANJERO_NO_DOMICILIADO.patron,
-      `La identificación lleva ${EXTRANJERO_NO_DOMICILIADO.formato}`,
-    ),
+  tipo_identificacion: z.enum(
+    TIPOS_DEL_CLIENTE.map((tipo) => tipo.codigo),
+    "Elija el tipo de identificación",
+  ),
+  // Su forma depende del tipo: la revisa `errorDeLaIdentificacion`.
+  numero_identificacion: z.string(),
   // El XSD no lo exige, pero a este correo se le entrega cada comprobante.
   correo: z
     .email("Escriba un correo válido, como nombre@ejemplo.com")
@@ -58,15 +64,43 @@ export type Cliente = z.infer<typeof esquemaCliente>;
 export type RevisionDelCliente =
   { ok: true; cliente: Cliente } | { ok: false; errores: ErroresDelCliente };
 
+/** El error del número para el tipo elegido, o `undefined` si cumple. */
+function errorDeLaIdentificacion(
+  tipo: string,
+  numero: string,
+): string | undefined {
+  if (numero === "") {
+    return "Escriba la identificación del cliente";
+  }
+  if (tipo !== EXTRANJERO_NO_DOMICILIADO.codigo) {
+    return errorDelNumero(tipo, numero);
+  }
+  return identificacionDeExtranjeroValida(numero)
+    ? undefined
+    : `La identificación lleva ${EXTRANJERO_NO_DOMICILIADO.formato}`;
+}
+
 /**
  * Revisa los datos de un cliente. La usan el formulario, antes de enviar, y la
- * acción del servidor, antes de guardar: las dos pasan por el mismo esquema.
+ * acción del servidor, antes de guardar: las dos pasan por la misma revisión.
  */
 export function revisarCliente(valores: ValoresDelCliente): RevisionDelCliente {
   const resultado = esquemaCliente.safeParse(valores);
-  return resultado.success
-    ? { ok: true, cliente: resultado.data }
-    : { ok: false, errores: erroresPorCampo(resultado.error) };
+  const delNumero = errorDeLaIdentificacion(
+    valores.tipo_identificacion,
+    valores.numero_identificacion,
+  );
+  if (resultado.success && !delNumero) {
+    return { ok: true, cliente: resultado.data };
+  }
+  const errores: ErroresDelCliente = resultado.success
+    ? {}
+    : erroresPorCampo(resultado.error);
+  // Con un tipo que no existe no hay formato contra el que revisar el número.
+  if (delNumero && !errores.tipo_identificacion) {
+    errores.numero_identificacion = delNumero;
+  }
+  return { ok: false, errores };
 }
 
 /** Lee del formulario los campos del cliente, sin espacios a los lados. */

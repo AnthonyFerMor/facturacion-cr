@@ -11,6 +11,7 @@ import PaginaEditarCliente from "./page";
 const ID = "3f8a1c2e-5b7d-4e9f-8a6b-1c2d3e4f5a6b";
 const CLIENTE = {
   nombre: "Northwind Traders LLC",
+  tipo_identificacion: "05",
   numero_identificacion: "US123456789",
   correo: "pagos@northwind.test",
   otras_senas: null,

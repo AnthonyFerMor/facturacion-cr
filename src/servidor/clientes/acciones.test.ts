@@ -12,6 +12,7 @@ import type { ValoresDelCliente } from "./esquema";
 const ID = "3f1c2a4e-8b7d-4e2f-9a6b-1c2d3e4f5a6b";
 const VALIDO: ValoresDelCliente = {
   nombre: "Estudio Boreal Ejemplo GmbH",
+  tipo_identificacion: "05",
   numero_identificacion: "DE000000017",
   correo: "pagos@estudio-boreal.test",
   otras_senas: "Musterstrasse 12, 10115 Berlín, Alemania",

@@ -30,6 +30,7 @@ const EMISOR: Props["emisor"] = {
 const CLIENTE: Props["clientes"][number] = {
   id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
   nombre: "Northfield Ejemplo LLC",
+  tipo_identificacion: "05",
   numero_identificacion: "US000000042",
   correo: "pagos@northfield-ejemplo.test",
   otras_senas: null,

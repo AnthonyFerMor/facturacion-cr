@@ -11,6 +11,7 @@ import {
   type LineaCalculada,
   type ResumenCalculado,
 } from "@/dominio/factura-de-exportacion";
+import { EXTRANJERO_NO_DOMICILIADO } from "@/dominio/identificacion";
 import { aTexto, type Monto } from "@/dominio/montos";
 import type { TipoDeCambio } from "@/dominio/tipo-de-cambio";
 import type { ResultadoDeFirma } from "@/hacienda/firma";
@@ -82,7 +83,11 @@ function queFalta(
     ...cliente,
     otras_senas: cliente.otras_senas ?? "",
   });
-  if (!delCliente.ok) {
+  // Un borrador puede quedar con un cliente que después pasó a ser local.
+  if (
+    !delCliente.ok ||
+    cliente.tipo_identificacion !== EXTRANJERO_NO_DOMICILIADO.codigo
+  ) {
     return "cliente";
   }
   const delBorrador = revisarBorrador({

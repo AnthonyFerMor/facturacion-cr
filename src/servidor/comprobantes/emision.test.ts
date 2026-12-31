@@ -65,6 +65,7 @@ const BORRADOR: BorradorGuardado = {
   cliente: {
     id: "bbbbbbbb-0000-4000-8000-000000000001",
     nombre: "Northfield Ejemplo LLC",
+    tipo_identificacion: "05",
     numero_identificacion: "US000000042",
     correo: "pagos@northfield-ejemplo.test",
     otras_senas: null,
@@ -163,6 +164,16 @@ describe("preparar una emisión", () => {
     // Un emisor guardado antes de que el formulario las rechazara.
     ["una sucursal en cero", { emisor: { sucursal: "000" } }, "emisor"],
     ["un cliente sin correo", { cliente: { correo: "" } }, "cliente"],
+    [
+      "un cliente local",
+      {
+        cliente: {
+          tipo_identificacion: "01",
+          numero_identificacion: "100000042",
+        },
+      },
+      "cliente",
+    ],
     [
       "un código CAByS de bien",
       { linea: { codigo_cabys: "4781400000000" } },
