@@ -321,6 +321,10 @@ test("una factura se llena con el teclado, se revisa, se emite una sola vez y se
     ]) {
       await expect(clave.getByText(parte, { exact: true })).toBeVisible();
     }
+    // La línea de tiempo sale de la bitácora que escribe la base.
+    await expect(
+      pagina.getByRole("listitem").filter({ hasText: "Emitida, sin enviar" }),
+    ).toBeVisible();
     await revisarAxe(pagina);
 
     const bajada = pagina.waitForEvent("download");

@@ -42,6 +42,22 @@
   }
 }
 
+.columna {
+  display: grid;
+  gap: var(--e4);
+  min-width: 0;
+}
+
+.conexion {
+  display: grid;
+  gap: var(--e4);
+  padding: var(--e6);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-tarjeta);
+  background: var(--hoja);
+  box-shadow: var(--sombra-hoja);
+}
+
 .cuidado {
   display: grid;
   gap: var(--e4);

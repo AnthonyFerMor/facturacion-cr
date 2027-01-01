@@ -63,7 +63,7 @@ async function FacturaGuardada({
         {factura.estado === "borrador" ? (
           <Revision supabase={supabase} borrador={factura} />
         ) : (
-          <Emitida factura={factura} />
+          <Emitida supabase={supabase} factura={factura} />
         )}
       </FocoAlEmitir>
     </PorVisita>

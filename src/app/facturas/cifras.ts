@@ -112,6 +112,20 @@ export function horaDelInstante(instante: string): string {
   return HORA.format(new Date(instante));
 }
 
+const MOMENTO = new Intl.DateTimeFormat("es-CR", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "America/Costa_Rica",
+});
+
+/** El día y la hora de Costa Rica de un instante, para la bitácora. */
+export function momentoDelInstante(instante: string): string {
+  return MOMENTO.format(new Date(instante));
+}
+
 /** El día de Costa Rica en que cae un instante que viene de la base. */
 export function fechaDelInstante(instante: string): string {
   const resultado = diaDeCostaRica(new Date(instante));

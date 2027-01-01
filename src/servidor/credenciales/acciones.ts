@@ -2,10 +2,12 @@
 
 import { esAmbiente } from "@/dominio/ambientes";
 import { revisarLlave, type MotivoDeLlaveInvalida } from "@/hacienda/llave";
+import type { ResultadoDeConexion } from "@/hacienda/pasarela";
+import { crearPasarelaSdk } from "@/hacienda/pasarela-sdk";
 
 import { registrarError } from "../registro";
 import { clienteConSesion } from "../supabase/cliente";
-import { guardarCifradas } from "./cifradas";
+import { abrirUsuario, guardarCifradas } from "./cifradas";
 import { revisarCredenciales, type ErroresDeCredenciales } from "./esquema";
 
 export type EstadoDeCredenciales = {
@@ -115,4 +117,86 @@ export async function guardarCredenciales(
     return NO_SE_GUARDARON;
   }
   return { guardada: { venceEn: resultado.venceEn.toISOString() } };
+}
+
+export type EstadoDeLaConexion = {
+  respuesta?: { tono: "ok" | "mal" | "espera" | "neutro"; texto: string };
+};
+
+const NO_SE_PROBO: EstadoDeLaConexion = {
+  respuesta: {
+    tono: "mal",
+    texto: "No se pudo probar la conexión. Intente de nuevo en un momento.",
+  },
+};
+
+const LO_QUE_CONTESTO: Record<
+  "aceptadas" | Extract<ResultadoDeConexion, { ok: false }>["motivo"],
+  EstadoDeLaConexion
+> = {
+  aceptadas: {
+    respuesta: {
+      tono: "ok",
+      texto: "Hacienda aceptó el usuario y la contraseña.",
+    },
+  },
+  "credenciales-rechazadas": {
+    respuesta: {
+      tono: "mal",
+      texto: "Hacienda rechazó el usuario o la contraseña. Cárguelos de nuevo.",
+    },
+  },
+  "sin-respuesta": {
+    respuesta: {
+      tono: "espera",
+      texto: "Hacienda no respondió. Intente de nuevo en un momento.",
+    },
+  },
+};
+
+/**
+ * Comprueba que Hacienda acepte el usuario y la contraseña guardados para el ambiente del
+ * emisor. No envía ningún comprobante. En el modo simulado no hay a quién preguntarle.
+ */
+export async function probarConexion(): Promise<EstadoDeLaConexion> {
+  const { supabase } = await clienteConSesion();
+  // Igual que al guardar: el emisor sale de la sesión y RLS solo deja ver el propio.
+  const { data: emisor, error } = await supabase
+    .from("emisores")
+    .select("id, ambiente")
+    .maybeSingle();
+  if (error || !emisor || !esAmbiente(emisor.ambiente)) {
+    registrarError("No se pudo leer el emisor", { codigo: error?.code });
+    return NO_SE_PROBO;
+  }
+  if (emisor.ambiente === "simulado") {
+    return {
+      respuesta: {
+        tono: "neutro",
+        texto:
+          "En el modo simulado no hay conexión con Hacienda y el usuario y la contraseña no se comprueban. Para probarlos, elija el ambiente de pruebas en los datos del emisor.",
+      },
+    };
+  }
+  try {
+    const credenciales = await abrirUsuario({
+      id: emisor.id,
+      ambiente: emisor.ambiente,
+    });
+    if (!credenciales) {
+      return {
+        respuesta: {
+          tono: "espera",
+          texto: "Todavía no cargó las credenciales de este ambiente.",
+        },
+      };
+    }
+    const resultado = await crearPasarelaSdk(credenciales).probarConexion();
+    return LO_QUE_CONTESTO[resultado.ok ? "aceptadas" : resultado.motivo];
+  } catch {
+    registrarError("No se pudo probar la conexión", {
+      codigo: "configuracion",
+    });
+    return NO_SE_PROBO;
+  }
 }

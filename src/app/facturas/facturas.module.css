@@ -281,6 +281,37 @@
   gap: var(--e3);
 }
 
+/* Texto que puede venir de Hacienda: conserva sus renglones y no desborda. */
+.deAfuera {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.historial {
+  display: grid;
+  gap: var(--e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evento {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--e3);
+}
+
+.momento {
+  font: 400 var(--letra-nota) var(--mono);
+  color: var(--texto-3);
+}
+
+.evento .deAfuera {
+  font: 400 var(--letra-nota) var(--sans);
+  color: var(--texto-2);
+}
+
 /* Corregir el tipo de cambio es raro: queda cerrado hasta que se pide. */
 .corregir summary {
   width: fit-content;

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { guardarCredenciales } from "./acciones";
+import { guardarCredenciales, probarConexion } from "./acciones";
 
 // Con estas credenciales se firma a nombre del emisor. La acción solo guarda para el
 // emisor que devuelve la sesión, solo una llave que se abre con su PIN, y nunca
@@ -20,6 +20,8 @@ const dobles = vi.hoisted(() => {
     maybeSingle,
     revisarLlave: vi.fn(),
     guardarCifradas: vi.fn(),
+    abrirUsuario: vi.fn(),
+    probar: vi.fn(),
   };
 });
 
@@ -30,6 +32,10 @@ vi.mock("@/hacienda/llave", () => ({ revisarLlave: dobles.revisarLlave }));
 vi.mock(import("./cifradas"), async (importOriginal) => ({
   ...(await importOriginal()),
   guardarCifradas: dobles.guardarCifradas,
+  abrirUsuario: dobles.abrirUsuario,
+}));
+vi.mock("@/hacienda/pasarela-sdk", () => ({
+  crearPasarelaSdk: () => ({ probarConexion: dobles.probar }),
 }));
 
 const EMISOR = {
@@ -235,5 +241,59 @@ describe("guardarCredenciales", () => {
         expect(linea).not.toContain("LLAVE_MAESTRA");
       },
     );
+  });
+});
+
+// La respuesta tiene que decir la verdad: «aceptó» solo si Hacienda aceptó.
+describe("probarConexion", () => {
+  const emisor = (ambiente: string) => {
+    dobles.maybeSingle.mockResolvedValue({
+      data: { id: EMISOR.id, ambiente },
+      error: null,
+    });
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    dobles.clienteConSesion.mockResolvedValue({
+      supabase: { from: dobles.from },
+    });
+    dobles.abrirUsuario.mockResolvedValue({
+      usuario: "usuario inventado",
+      contrasena: CONTRASENA,
+    });
+  });
+
+  it.each([
+    [{ ok: true }, "ok", "aceptó"],
+    [{ ok: false, motivo: "credenciales-rechazadas" }, "mal", "rechazó"],
+    [{ ok: false, motivo: "sin-respuesta" }, "espera", "no respondió"],
+  ])("con %o contesta en tono «%s»", async (resultado, tono, texto) => {
+    emisor("pruebas");
+    dobles.probar.mockResolvedValue(resultado);
+
+    const { respuesta } = await probarConexion();
+    expect(respuesta).toMatchObject({ tono });
+    expect(respuesta?.texto).toContain(texto);
+    expect(respuesta?.texto).not.toContain(CONTRASENA);
+  });
+
+  it("en el modo simulado no abre las credenciales ni dice que sirven", async () => {
+    emisor("simulado");
+
+    const { respuesta } = await probarConexion();
+    expect(respuesta).toMatchObject({ tono: "neutro" });
+    expect(respuesta?.texto).toContain("no se comprueban");
+    expect(dobles.abrirUsuario).not.toHaveBeenCalled();
+  });
+
+  it("sin credenciales cargadas, lo dice", async () => {
+    emisor("pruebas");
+    dobles.abrirUsuario.mockResolvedValue(null);
+
+    expect((await probarConexion()).respuesta?.texto).toContain(
+      "Todavía no cargó",
+    );
+    expect(dobles.probar).not.toHaveBeenCalled();
   });
 });

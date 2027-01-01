@@ -9,6 +9,7 @@ import type {
   ResultadoDeEnvio,
 } from "@/hacienda/pasarela";
 
+import { codigoDeLectura, registrarError } from "../registro";
 import type { Database } from "../supabase/tipos";
 
 type Servicio = SupabaseClient<Database>;
@@ -47,6 +48,33 @@ async function anotar(
   if (error) {
     throw new Error(`No se pudo escribir en la bitácora: ${error.code}`);
   }
+}
+
+export type Evento = Pick<
+  Database["public"]["Tables"]["eventos_comprobante"]["Row"],
+  "id" | "tipo" | "resultado" | "detalle" | "creado_en"
+>;
+
+/**
+ * Lo que le pasó a un comprobante, en orden. Va con la sesión de la persona: las políticas
+ * RLS esconden la bitácora de otro emisor. `null` si no se pudo leer.
+ */
+export async function leerBitacora(
+  supabase: SupabaseClient<Database>,
+  comprobanteId: string,
+): Promise<Evento[] | null> {
+  const { data, error, status } = await supabase
+    .from("eventos_comprobante")
+    .select("id, tipo, resultado, detalle, creado_en")
+    .eq("comprobante_id", comprobanteId)
+    .order("id");
+  if (error) {
+    registrarError("No se pudo leer la bitácora", {
+      codigo: codigoDeLectura(error, status),
+    });
+    return null;
+  }
+  return data;
 }
 
 /** Qué contestó Hacienda en la última llamada anotada. */
