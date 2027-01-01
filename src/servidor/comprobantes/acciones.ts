@@ -19,6 +19,7 @@ import {
   valoresDelFormulario,
 } from "./esquema";
 import { leerFactura } from "./factura";
+import { reintentarComprobante } from "./reintentar";
 
 type FallaDelBorrador = {
   /** Errores que van junto a su control. */
@@ -258,4 +259,35 @@ export async function firmarFactura(id: string): Promise<EstadoDeLaFactura> {
   const firma = await firmarEmitida(id);
   refrescar();
   return firma.ok ? {} : POR_QUE_NO_SE_FIRMO[firma.motivo];
+}
+
+const NO_SE_REINTENTO = {
+  error: "No se pudo reintentar. Intente de nuevo en un momento.",
+};
+
+/** Devuelve a la cola una factura en `error`: se manda la misma, con la misma clave. */
+export async function reintentarFactura(
+  id: string,
+): Promise<EstadoDeLaFactura> {
+  const { supabase } = await clienteConSesion();
+  // Esta lectura es la comprobación de que la factura es de quien la pide.
+  const lectura = esId(id) ? await leerFactura(supabase, id) : null;
+  if (!lectura?.ok) {
+    return NO_SE_REINTENTO;
+  }
+  if (!lectura.factura || lectura.factura.estado === "borrador") {
+    return { error: "Esa factura no existe o todavía no se emitió." };
+  }
+  try {
+    if (await reintentarComprobante(lectura.factura.emisor_id, id)) {
+      procesarAlTerminar();
+    }
+  } catch {
+    // El mensaje puede traer detalles del servidor: el registro guarda un texto fijo.
+    registrarError("No se pudo reintentar la factura");
+    return NO_SE_REINTENTO;
+  }
+  // Si ya no estaba en `error`, la pantalla muestra dónde está.
+  refrescar();
+  return {};
 }

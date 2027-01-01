@@ -7,6 +7,7 @@ import {
   emitirFactura,
   firmarFactura,
   guardarBorrador,
+  reintentarFactura,
 } from "./acciones";
 
 // Una acción se puede llamar sin pasar por la pantalla. Lo que la pantalla no ofrece,
@@ -22,6 +23,7 @@ const dobles = vi.hoisted(() => ({
   firmarEmitida: vi.fn(),
   leerFactura: vi.fn(),
   procesarAlTerminar: vi.fn(),
+  reintentarComprobante: vi.fn(),
 }));
 
 vi.mock("@/servidor/supabase/cliente", () => ({
@@ -32,6 +34,9 @@ vi.mock("./emision", () => ({
   firmarEmitida: dobles.firmarEmitida,
 }));
 vi.mock("./factura", () => ({ leerFactura: dobles.leerFactura }));
+vi.mock("./reintentar", () => ({
+  reintentarComprobante: dobles.reintentarComprobante,
+}));
 vi.mock("../trabajos/procesar-cola", () => ({
   procesarAlTerminar: dobles.procesarAlTerminar,
 }));
@@ -385,5 +390,44 @@ describe("firmar una factura emitida", () => {
       error: "Su llave ya no sirve para firmar. Cargue una llave vigente.",
       enlace: { href: "/credenciales" },
     });
+  });
+});
+
+// `reintentarComprobante` usa la llave de servicio: el emisor tiene que salir de una
+// lectura hecha con la sesión.
+describe("reintentar una factura en error", () => {
+  const FACTURA = { id: ID, estado: "error", emisor_id: "el emisor" };
+  const lectura = (factura: unknown) =>
+    dobles.leerFactura.mockResolvedValue({ ok: true, factura });
+
+  it("la devuelve a la cola de su emisor y la procesa enseguida", async () => {
+    lectura(FACTURA);
+    dobles.reintentarComprobante.mockResolvedValue(true);
+
+    expect(await reintentarFactura(ID)).toEqual({});
+    expect(dobles.reintentarComprobante).toHaveBeenCalledExactlyOnceWith(
+      "el emisor",
+      ID,
+    );
+    expect(dobles.procesarAlTerminar).toHaveBeenCalledOnce();
+  });
+
+  it("si es de otro emisor, no la toca", async () => {
+    lectura(null);
+
+    expect(await reintentarFactura(ID)).toMatchObject({
+      error: expect.any(String),
+    });
+    expect(dobles.reintentarComprobante).not.toHaveBeenCalled();
+  });
+
+  it("si falla, lo dice sin detalles del servidor", async () => {
+    lectura(FACTURA);
+    dobles.reintentarComprobante.mockRejectedValue(new Error("secreto"));
+
+    const respuesta = await reintentarFactura(ID);
+    expect(respuesta.error).toContain("No se pudo reintentar");
+    expect(JSON.stringify([respuesta, registrados()])).not.toContain("secreto");
+    expect(dobles.procesarAlTerminar).not.toHaveBeenCalled();
   });
 });

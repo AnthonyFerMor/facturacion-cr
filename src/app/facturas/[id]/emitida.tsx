@@ -1,3 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import Link from "next/link";
+
 import { EnlaceBoton, EnlaceDescarga } from "@/componentes/boton";
 import { Estado } from "@/componentes/estado";
 import { Factura } from "@/componentes/factura";
@@ -8,6 +11,7 @@ import { Cabeza } from "@/componentes/pagina";
 import { Plancha } from "@/componentes/plancha";
 import { type PartesDeLaClave, partirClave } from "@/dominio/clave";
 import type { FacturaEmitida } from "@/servidor/comprobantes/factura";
+import type { Database } from "@/servidor/supabase/tipos";
 
 import {
   enDolares,
@@ -16,7 +20,7 @@ import {
   totalEnColones,
 } from "../cifras";
 import { CopiarClave } from "../copiar";
-import { FirmaPendiente } from "../emision";
+import { BotonDeReintentar, FirmaPendiente } from "../emision";
 import { COMO_SE_DICE } from "../estados";
 import estilos from "../facturas.module.css";
 import {
@@ -25,9 +29,19 @@ import {
   lineaDelPapel,
   numeroEmitido,
 } from "../papel";
+import { Historial } from "./historial";
 
-/** Una factura emitida: su estado, su clave en partes, su archivo y el papel como quedó. */
-export function Emitida({ factura }: { factura: FacturaEmitida }) {
+/**
+ * Una factura emitida: su estado y lo que haya que hacer, su clave en partes, su archivo,
+ * su historial y el papel como quedó.
+ */
+export function Emitida({
+  supabase,
+  factura,
+}: {
+  supabase: SupabaseClient<Database>;
+  factura: FacturaEmitida;
+}) {
   const { tono, texto } = COMO_SE_DICE[factura.estado];
   const total = montoGuardado(factura.total_comprobante);
 
@@ -45,6 +59,10 @@ export function Emitida({ factura }: { factura: FacturaEmitida }) {
       />
       <div className={forma.conVista}>
         <div className={estilos.emitida}>
+          {factura.estado === "rechazado" ? (
+            <Rechazo motivo={factura.mensaje} />
+          ) : null}
+          {factura.estado === "error" ? <ConError factura={factura} /> : null}
           {factura.clave ? (
             <>
               <Clave clave={factura.clave} />
@@ -64,9 +82,10 @@ export function Emitida({ factura }: { factura: FacturaEmitida }) {
                 </div>
               </section>
             </>
-          ) : (
+          ) : factura.estado === "error" ? null : (
             <FirmaPendiente id={factura.id} />
           )}
+          <Historial supabase={supabase} id={factura.id} />
           <div>
             <EnlaceBoton href="/facturas/nueva">Hacer otra factura</EnlaceBoton>
           </div>
@@ -96,6 +115,35 @@ export function Emitida({ factura }: { factura: FacturaEmitida }) {
         </div>
       </div>
     </>
+  );
+}
+
+function Rechazo({ motivo }: { motivo: string | null }) {
+  return (
+    <section className={estilos.tarjeta}>
+      <h2 className={estilos.tituloDeTarjeta}>Por qué se rechazó</h2>
+      {/* Es texto de Hacienda: va como texto, nunca como HTML. */}
+      <p className={estilos.deAfuera}>
+        {motivo ?? "La respuesta no dice el motivo."}
+      </p>
+    </section>
+  );
+}
+
+function ConError({ factura }: { factura: FacturaEmitida }) {
+  return (
+    <section className={estilos.tarjeta}>
+      <h2 className={estilos.tituloDeTarjeta}>Qué hacer</h2>
+      {factura.mensaje ? (
+        <p className={estilos.deAfuera}>{factura.mensaje}</p>
+      ) : null}
+      <p className={estilos.texto}>
+        Al reintentar se manda esta misma factura: no se crea otra. Si el
+        problema son las <Link href="/credenciales">credenciales</Link>,
+        corríjalas primero.
+      </p>
+      <BotonDeReintentar id={factura.id} />
+    </section>
   );
 }
 

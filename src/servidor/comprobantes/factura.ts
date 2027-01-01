@@ -15,7 +15,7 @@ type Cliente = SupabaseClient<Database>;
 // El comprobante entero, con sus líneas y con el emisor y el cliente como están hoy. Los
 // números van como texto para no pasar por un número de JavaScript.
 const COLUMNAS = `
-  id, estado, emisor_id, clave, consecutivo, fecha_emision, ambiente,
+  id, estado, emisor_id, clave, consecutivo, fecha_emision, ambiente, mensaje,
   tipo_cambio::text, total_comprobante::text,
   emisor_nombre, emisor_tipo_identificacion, emisor_numero_identificacion,
   emisor_actividad_economica, emisor_correo,
@@ -68,6 +68,9 @@ export type BorradorGuardado = {
 export type FacturaEmitida = {
   estado: Exclude<EstadoDelComprobante, "borrador">;
   id: string;
+  emisor_id: string;
+  /** Por qué está en `rechazado` o en `error`. Puede traer texto de Hacienda. */
+  mensaje: string | null;
   /** Nula hasta que se firma. */
   clave: string | null;
   consecutivo: string;

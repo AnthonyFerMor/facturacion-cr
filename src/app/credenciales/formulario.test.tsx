@@ -9,6 +9,7 @@ import { FormularioCredenciales } from "./formulario";
 // La acción corre en el servidor y esta prueba no la llama.
 vi.mock("@/servidor/credenciales/acciones", () => ({
   guardarCredenciales: vi.fn(),
+  probarConexion: vi.fn(),
 }));
 
 it.each([

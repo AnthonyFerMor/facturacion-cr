@@ -17,6 +17,7 @@ import {
   emitirFactura,
   type EstadoDeLaFactura,
   firmarFactura,
+  reintentarFactura,
 } from "@/servidor/comprobantes/acciones";
 
 import estilos from "./facturas.module.css";
@@ -105,6 +106,25 @@ export function FirmaPendiente({ id }: { id: string }) {
         {firmando ? null : <PorQueNo {...respuesta} />}
       </form>
     </Pendiente>
+  );
+}
+
+/** Vuelve a mandar una factura que quedó en `error`. */
+export function BotonDeReintentar({ id }: { id: string }) {
+  const [estado, reintentar, reintentando] = useActionState(
+    reintentarFactura.bind(null, id),
+    SIN_ENVIAR,
+  );
+  const respuesta = useRespuesta(estado);
+  return (
+    <form action={reintentar} className={estilos.acciones}>
+      <div>
+        <Boton type="submit" variante="principal" ocupado={reintentando}>
+          {reintentando ? "Reintentando…" : "Reintentar"}
+        </Boton>
+      </div>
+      {reintentando ? null : <PorQueNo {...respuesta} />}
+    </form>
   );
 }
 

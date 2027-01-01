@@ -54,6 +54,8 @@ const CLAVE = "50629122600010000004200100001090000000007143298765";
 const EMITIDA = {
   estado: "en_cola",
   id: ID,
+  emisor_id: BORRADOR.emisor_id,
+  mensaje: null as string | null,
   clave: CLAVE as string | null,
   consecutivo: "00100001090000000007",
   fecha_emision: "2026-12-29T18:00:00+00:00",
@@ -69,6 +71,7 @@ const dobles = vi.hoisted(() => ({
   clienteConSesion: vi.fn(),
   leerFactura: vi.fn(),
   prepararEmision: vi.fn(),
+  leerBitacora: vi.fn(),
 }));
 
 vi.mock("@/servidor/supabase/cliente", () => ({
@@ -84,6 +87,10 @@ vi.mock("@/servidor/comprobantes/emision", () => ({
 vi.mock("@/servidor/comprobantes/acciones", () => ({
   emitirFactura: vi.fn(),
   firmarFactura: vi.fn(),
+  reintentarFactura: vi.fn(),
+}));
+vi.mock("@/servidor/comprobantes/bitacora", () => ({
+  leerBitacora: dobles.leerBitacora,
 }));
 vi.mock("@/servidor/tipo-de-cambio/acciones", () => ({
   guardarTipoDeCambioManual: vi.fn(),
@@ -158,6 +165,7 @@ const EMITIR = ">Emitir factura</button>";
 beforeEach(() => {
   vi.clearAllMocks();
   dobles.clienteConSesion.mockResolvedValue({ supabase: "la sesión" });
+  dobles.leerBitacora.mockResolvedValue([]);
   dobles.prepararEmision.mockResolvedValue({
     ok: true,
     montos: MONTOS,
@@ -317,6 +325,67 @@ describe("factura emitida", () => {
     expect(html).toContain(">Firmar ahora</button>");
     expect(html).not.toContain(`/facturas/${ID}/xml`);
     expect(html).not.toContain("Copiar la clave");
+  });
+});
+
+describe("seguimiento de una factura emitida", () => {
+  const evento = (id: number, tipo: string, resultado: string) => ({
+    id,
+    tipo,
+    resultado,
+    detalle: null as string | null,
+    creado_en: "2026-12-29T18:00:00+00:00",
+  });
+
+  it("muestra la línea de tiempo de su bitácora, en orden y en palabras", async () => {
+    dobles.leerBitacora.mockResolvedValue([
+      evento(1, "estado", "en_cola"),
+      evento(2, "firma", "firmado"),
+      evento(3, "envio", "recibido"),
+      evento(4, "consulta", "procesando"),
+    ]);
+    const html = await verEmitida();
+
+    expect(dobles.leerBitacora).toHaveBeenCalledWith("la sesión", ID);
+    expect(html).toMatch(
+      /<ol.*Emitida, sin enviar.*XML firmado.*Envío: recibido.*Consulta: en proceso.*<\/ol>/,
+    );
+    // Las 18:00 UTC son las 12:00 en Costa Rica.
+    expect(html).toContain("12:00");
+  });
+
+  it("si la bitácora no se pudo leer, lo dice y no la da por vacía", async () => {
+    dobles.leerBitacora.mockResolvedValue(null);
+    const html = await verEmitida();
+
+    expect(html).toContain("No se pudo cargar el historial");
+    expect(html).not.toContain("<ol");
+  });
+
+  // El motivo lo escribe otro sistema: si llegara como HTML, correría en esta pantalla.
+  it("una rechazada muestra el motivo como texto, nunca como HTML", async () => {
+    const motivo = '<img src=x onerror="alert(1)">';
+    dobles.leerBitacora.mockResolvedValue([
+      { ...evento(1, "consulta", "rechazado"), detalle: motivo },
+    ]);
+    const html = await verEmitida({ estado: "rechazado", mensaje: motivo });
+
+    expect(html).toContain("Por qué se rechazó");
+    expect(html).toContain("&lt;img src=x");
+    expect(html).not.toContain("<img src=x");
+    expect(html).not.toContain(">Reintentar</button>");
+  });
+
+  it("una en error dice qué hacer y ofrece reintentar, también sin XML", async () => {
+    const mensaje =
+      "Faltan las credenciales de Hacienda. Cárguelas y reintente.";
+    const html = await verEmitida({ estado: "error", mensaje, clave: null });
+
+    expect(html).toContain(mensaje);
+    expect(html).toContain('href="/credenciales"');
+    expect(html).toContain(">Reintentar</button>");
+    // Reintentar ya firma: no se ofrecen las dos cosas.
+    expect(html).not.toContain("Falta firmar el XML");
   });
 });
 
