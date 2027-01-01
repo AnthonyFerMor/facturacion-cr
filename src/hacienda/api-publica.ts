@@ -3,6 +3,7 @@ import { z } from "zod";
 import { PATRON_CABYS } from "@/dominio/cabys";
 import type { Monto } from "@/dominio/montos";
 import { leerTipoDeCambio } from "@/dominio/tipo-de-cambio";
+import { registrarError } from "@/servidor/registro";
 
 // Consultas a la API pública de Hacienda (https://api.hacienda.go.cr/docs).
 // Hacienda bloquea la IP diez minutos si se pasa el límite de solicitudes, y la API
@@ -15,15 +16,46 @@ const ESPERA_MAXIMA_MS = 5000;
 const ACTIVIDAD_ACTIVA = "A";
 const ACTIVIDAD_PRINCIPAL = "P";
 
-/** Pide una ruta de la API. Devuelve `null` si Hacienda no contesta a tiempo. */
-async function pedir(ruta: string): Promise<Response | null> {
+type Respuesta = { estado: number; ok: boolean; cuerpo: unknown };
+
+function leerJson(texto: string): unknown {
   try {
-    return await fetch(`${ORIGEN}${ruta}`, {
-      signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
-    });
+    return JSON.parse(texto);
   } catch {
     return null;
   }
+}
+
+/**
+ * Pide una ruta de la API. Devuelve `null` si Hacienda no contesta a tiempo, también
+ * cuando la respuesta se corta a medio cuerpo.
+ */
+async function pedir(ruta: string): Promise<Respuesta | null> {
+  try {
+    const respuesta = await fetch(`${ORIGEN}${ruta}`, {
+      signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+    });
+    const { status: estado, ok } = respuesta;
+    const cuerpo = ok ? leerJson(await respuesta.text()) : null;
+    return { estado, ok, cuerpo };
+  } catch {
+    return null;
+  }
+}
+
+const codigoDeFalla = (respuesta: Respuesta | null) =>
+  respuesta ? `http-${respuesta.estado}` : "sin-respuesta";
+
+/**
+ * Deja la falla en el registro y devuelve lo que reciben las pantallas. La línea no
+ * lleva la dirección consultada, que trae la identificación o el texto buscado.
+ */
+function sinRespuesta(
+  tipo: "actividades" | "cabys" | "tipo-de-cambio",
+  codigo: string,
+) {
+  registrarError("No se pudo consultar la API de Hacienda", { tipo, codigo });
+  return { ok: false, motivo: "sin-respuesta" } as const;
 }
 
 // Hacienda manda algunas descripciones con espacios repetidos.
@@ -62,23 +94,17 @@ export async function consultarActividades(
   const respuesta = await pedir(
     `/fe/ae?identificacion=${encodeURIComponent(identificacion)}`,
   );
-  if (!respuesta) {
-    return { ok: false, motivo: "sin-respuesta" };
-  }
-
   // 404: Hacienda no tiene esa identificación. 400: no le reconoce el formato.
-  if (respuesta.status === 404 || respuesta.status === 400) {
+  if (respuesta?.estado === 404 || respuesta?.estado === 400) {
     return { ok: false, motivo: "no-inscrita" };
   }
-  if (!respuesta.ok) {
-    return { ok: false, motivo: "sin-respuesta" };
+  if (!respuesta?.ok) {
+    return sinRespuesta("actividades", codigoDeFalla(respuesta));
   }
 
-  const datos = esquemaRespuesta.safeParse(
-    await respuesta.json().catch(() => null),
-  );
+  const datos = esquemaRespuesta.safeParse(respuesta.cuerpo);
   if (!datos.success) {
-    return { ok: false, motivo: "sin-respuesta" };
+    return sinRespuesta("actividades", "formato");
   }
 
   const actividades = datos.data.actividades
@@ -122,15 +148,15 @@ export async function buscarEnCabys(texto: string): Promise<BusquedaEnCabys> {
       : `/fe/cabys?q=${encodeURIComponent(texto)}`,
   );
   if (!respuesta?.ok) {
-    return { ok: false, motivo: "sin-respuesta" };
+    return sinRespuesta("cabys", codigoDeFalla(respuesta));
   }
 
   const esquema = porCodigo
     ? esquemaBusquedaPorCodigo
     : esquemaBusquedaPorTexto;
-  const datos = esquema.safeParse(await respuesta.json().catch(() => null));
+  const datos = esquema.safeParse(respuesta.cuerpo);
   if (!datos.success) {
-    return { ok: false, motivo: "sin-respuesta" };
+    return sinRespuesta("cabys", "formato");
   }
 
   return {
@@ -162,21 +188,19 @@ const esquemaTipoDeCambio = z.object({
 export async function consultarTipoDeCambio(): Promise<ConsultaDelTipoDeCambio> {
   const respuesta = await pedir("/indicadores/tc/dolar");
   if (!respuesta?.ok) {
-    return { ok: false, motivo: "sin-respuesta" };
+    return sinRespuesta("tipo-de-cambio", codigoDeFalla(respuesta));
   }
 
-  const datos = esquemaTipoDeCambio.safeParse(
-    await respuesta.json().catch(() => null),
-  );
+  const datos = esquemaTipoDeCambio.safeParse(respuesta.cuerpo);
   // Cada valor trae su fecha. Con dos distintas no se sabe de qué día es la pareja.
   if (!datos.success || datos.data.venta.fecha !== datos.data.compra.fecha) {
-    return { ok: false, motivo: "sin-respuesta" };
+    return sinRespuesta("tipo-de-cambio", "formato");
   }
 
   const venta = leerTipoDeCambio(String(datos.data.venta.valor));
   const compra = leerTipoDeCambio(String(datos.data.compra.valor));
   if (!venta.ok || !compra.ok) {
-    return { ok: false, motivo: "sin-respuesta" };
+    return sinRespuesta("tipo-de-cambio", "formato");
   }
   return {
     ok: true,
