@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aTexto } from "@/dominio/montos";
 
@@ -47,9 +47,20 @@ function hacerQueHaciendaResponda(estado: number, cuerpo: unknown) {
   return consulta;
 }
 
+const registro = vi.fn<typeof console.error>();
+
+beforeEach(() => {
+  registro.mockReset();
+  vi.spyOn(console, "error").mockImplementation(registro);
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
+
+const lineasDelRegistro = () =>
+  registro.mock.calls.map(([linea]) => JSON.parse(String(linea)));
 
 describe("consulta de actividades económicas en Hacienda", () => {
   it("pide las actividades de la identificación", async () => {
@@ -306,5 +317,109 @@ describe("consulta del tipo de cambio", () => {
       ok: false,
       motivo: "sin-respuesta",
     });
+  });
+});
+
+// Sin la línea, un bloqueo por exceso de solicitudes, una caída y un cambio en la
+// respuesta se ven iguales. Se compara la línea entera: un campo de más podría llevar
+// la identificación, el texto buscado o la dirección al registro.
+describe.each([
+  ["actividades", () => consultarActividades("100000042")],
+  ["cabys", () => buscarEnCabys("desarrollo de software")],
+  ["cabys", () => buscarEnCabys("8314300000000")],
+  ["tipo-de-cambio", () => consultarTipoDeCambio()],
+])("registro de una consulta de %s que falla", (tipo, consultar) => {
+  const linea = (codigo: string) => ({
+    nivel: "error",
+    mensaje: "No se pudo consultar la API de Hacienda",
+    tipo,
+    codigo,
+  });
+
+  it("dice que no hubo respuesta si la conexión falla", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("fetch failed");
+      }),
+    );
+
+    await consultar();
+
+    expect(lineasDelRegistro()).toEqual([linea("sin-respuesta")]);
+  });
+
+  // El tiempo máximo también corta la lectura del cuerpo: no es un cambio de formato.
+  it("dice que no hubo respuesta si el cuerpo se corta", async () => {
+    const cuerpo = new ReadableStream({
+      start(control) {
+        control.error(new DOMException("Timeout", "TimeoutError"));
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(cuerpo)),
+    );
+
+    await consultar();
+
+    expect(lineasDelRegistro()).toEqual([linea("sin-respuesta")]);
+  });
+
+  it("dice el estado HTTP del error", async () => {
+    hacerQueHaciendaResponda(429, { message: "..." });
+
+    await consultar();
+
+    expect(lineasDelRegistro()).toEqual([linea("http-429")]);
+  });
+
+  it.each([
+    ["con otra forma", "{}"],
+    ["que no es JSON", "<html></html>"],
+  ])("dice que es el formato con una respuesta %s", async (_caso, cuerpo) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(cuerpo)),
+    );
+
+    await consultar();
+
+    expect(lineasDelRegistro()).toEqual([linea("formato")]);
+  });
+});
+
+describe("respuestas de Hacienda que no se registran", () => {
+  // Son una identificación que Hacienda no tiene o no reconoce, no una falla.
+  it.each([404, 400])("un %i de las actividades", async (estado) => {
+    hacerQueHaciendaResponda(estado, { code: estado });
+
+    await consultarActividades("100000042");
+
+    expect(registro).not.toHaveBeenCalled();
+  });
+
+  it("una consulta que sale bien", async () => {
+    hacerQueHaciendaResponda(200, RESPUESTA_DE_HACIENDA);
+
+    await consultarActividades("100000042");
+
+    expect(registro).not.toHaveBeenCalled();
+  });
+});
+
+// El tipo de cambio se rechaza también después de validar la forma.
+describe("registro de un tipo de cambio que no se puede usar", () => {
+  it.each([
+    ["dos fechas distintas", tipoDeCambio(445.67, 439.93, "2026-12-11")],
+    ["un valor en cero", tipoDeCambio(0, 439.93)],
+  ])("con %s dice que es el formato", async (_caso, cuerpo) => {
+    hacerQueHaciendaResponda(200, cuerpo);
+
+    await consultarTipoDeCambio();
+
+    expect(lineasDelRegistro()).toEqual([
+      expect.objectContaining({ tipo: "tipo-de-cambio", codigo: "formato" }),
+    ]);
   });
 });
